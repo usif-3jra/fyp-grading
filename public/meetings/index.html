@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Meeting Organizer — ECE Department</title>
+  <link rel="icon" type="image/png" href="https://usif-3jra.github.io/epme-study-plan/assets/Webpage%20logo.png"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/fonts/fonts.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;}
+    h1,h2,h3,h4,h5{font-family:var(--font-display);font-weight:600;letter-spacing:-.01em;}
+    .mono{font-family:var(--font-mono);}
+    ::selection{background:var(--teal);color:#fff;}
+    :focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+    .screen{display:none;} .screen.active{display:block;}
+
+    /* ── Login ── */
+    #scr-login{min-height:100vh;display:none;align-items:center;justify-content:center;position:relative;background:var(--paper);padding:20px;}
+    #scr-login::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 45% at 18% 18%,rgba(15,122,115,.10) 0%,transparent 60%),radial-gradient(ellipse 48% 38% at 84% 82%,rgba(201,138,44,.09) 0%,transparent 55%);}
+    #scr-login.active{display:flex;}
+    .login-card{position:relative;z-index:1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:44px 40px;width:100%;max-width:440px;box-shadow:var(--shadow);}
+    .login-logo{height:86px;width:auto;object-fit:contain;display:block;margin:0 auto 22px;}
+    .login-title{font-family:var(--font-display);font-size:23px;font-weight:600;color:var(--text);text-align:center;margin-bottom:4px;letter-spacing:-.02em;}
+    .login-sub{font-family:var(--font-mono);font-size:12px;letter-spacing:.04em;color:var(--slate);text-align:center;margin-bottom:28px;}
+    .login-label{font-size:12px;font-weight:500;color:var(--slate);margin-bottom:5px;display:block;}
+    .login-input{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:8px;font-size:14px;transition:border-color .2s;}
+    .login-input:focus{outline:none;border-color:var(--teal);}
+    .btn-login{width:100%;padding:12px;background:var(--solid);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;margin-top:8px;transition:background .2s;}
+    .btn-login:hover{background:var(--ink-soft);}
+    .login-err{background:var(--bad-bg);border:1px solid var(--bad-line);color:var(--bad);border-radius:8px;padding:10px 14px;font-size:13px;margin-top:12px;display:none;}
+
+    /* ── Top navbar ── */
+    .topbar{background:var(--solid);color:#fff;padding:0 24px;height:56px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2);}
+    .topbar-logo{height:32px;}
+    .topbar-title{font-family:var(--font-display);font-size:16px;font-weight:600;flex:1;}
+    .topbar-sub{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;color:var(--text-3);display:block;}
+    .topbar-name{font-size:13px;color:var(--faint);}
+    .btn-topbar{background:rgba(255,255,255,.12);color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .2s;}
+    .btn-topbar:hover{background:rgba(255,255,255,.22);}
+    .btn-back{background:rgba(255,255,255,.12);}
+
+    /* ── Page content ── */
+    .page-body{max-width:900px;margin:0 auto;padding:28px 20px;}
+    .page-heading{font-family:var(--font-display);font-size:24px;font-weight:600;color:var(--text);margin-bottom:6px;letter-spacing:-.01em;}
+    .page-sub{font-size:13px;color:var(--slate);margin-bottom:24px;}
+
+    /* ── Session cards ── */
+    .session-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 22px;display:flex;align-items:center;gap:16px;cursor:pointer;border:1.5px solid transparent;transition:border-color .18s,box-shadow .18s;margin-bottom:12px;}
+    .session-card:hover{border-color:var(--primary);box-shadow:0 4px 20px rgba(37,99,235,.13);}
+    .session-num{background:var(--solid);color:#fff;border-radius:10px;min-width:52px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;line-height:1.2;}
+    .session-num span{font-size:17px;}
+    .session-info{flex:1;}
+    .session-info h3{font-size:15px;font-weight:700;color:var(--heading);margin-bottom:3px;}
+    .session-info p{font-size:12px;color:var(--text-3);}
+    .session-modified{font-size:12px;color:var(--text-3);white-space:nowrap;}
+    .session-arrow{color:var(--text-3);}
+    .btn-del-session{background:none;border:1px solid var(--bad-line);color:var(--bad);border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer;flex-shrink:0;transition:all .15s;}
+    .btn-del-session:hover{background:var(--bad-bg);border-color:var(--bad-fill);}
+
+    /* ── Section panels ── */
+    .section-panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:20px;}
+    .section-header{background:var(--solid);color:#fff;padding:13px 20px;display:flex;align-items:center;justify-content:space-between;border-radius:var(--radius) var(--radius) 0 0;}
+    .section-header h2{font-size:14px;font-weight:700;margin:0;}
+    .section-header small{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;color:var(--text-3);display:block;margin-top:2px;}
+    .section-body{padding:16px 20px;}
+    .entry-item{background:var(--surface-2);border:1px solid var(--line-soft);border-radius:9px;padding:13px 16px;margin-bottom:10px;display:flex;align-items:flex-start;gap:12px;}
+    .entry-num{background:var(--primary);color:#fff;border-radius:6px;width:32px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:2px;}
+    .entry-content{flex:1;min-width:0;}
+    .entry-type-badge{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--teal);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px;}
+    .entry-preview{font-size:13px;color:var(--text-2);line-height:1.5;}
+    .entry-actions{display:flex;gap:6px;flex-shrink:0;}
+    .btn-entry{background:none;border:1px solid var(--hairline);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--text-3);transition:all .15s;}
+    .btn-entry.edit:hover{border-color:var(--primary);color:var(--link);}
+    .btn-entry.del:hover{border-color:var(--bad-fill);color:var(--bad);}
+    .empty-section{text-align:center;padding:24px;color:var(--text-3);font-size:13px;}
+
+    /* ── Add entry dropdown ── */
+    .add-entry-wrap{position:relative;display:inline-block;}
+    .add-entry-menu{position:absolute;top:calc(100% + 6px);left:0;background:var(--surface);border:1px solid var(--hairline);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:150;min-width:230px;padding:6px 0;display:none;}
+    .add-entry-menu.open{display:block;}
+    .add-entry-item{padding:9px 16px;font-size:13px;cursor:pointer;color:var(--text-2);display:flex;flex-direction:column;gap:2px;transition:background .12s;}
+    .add-entry-item:hover{background:var(--surface-2);}
+    .add-entry-item small{font-size:12px;color:var(--text-3);}
+    .privacy-note{background:var(--tint);border:1px solid var(--tint-line);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--link-strong);margin-top:8px;}
+
+    /* ── Export screen ── */
+    .export-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px;}
+    .export-label{font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:5px;display:block;}
+    .export-input{width:100%;padding:9px 13px;border:1.5px solid var(--hairline);border-radius:8px;font-size:14px;}
+    .export-input:focus{outline:none;border-color:var(--primary);}
+    .modified-stamp{background:var(--surface-2);border-radius:8px;padding:10px 14px;font-size:12.5px;color:var(--text-2);margin-top:4px;}
+    .modified-stamp strong{color:var(--heading);}
+    .btn-export{padding:12px 28px;border:none;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:all .2s;}
+    .btn-export.pdf{background:var(--bad-fill);color:#fff;}
+    .btn-export.pdf:hover{background:var(--bad-fill);}
+    .btn-export.word{background:var(--teal);color:#fff;}
+    .btn-export.word:hover{background:var(--primary-hover);}
+    .btn-export:disabled{opacity:.55;cursor:not-allowed;}
+
+    /* ── Modal ── */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:center;justify-content:center;padding:16px;}
+    .modal-overlay.open{display:flex;}
+    .modal-box{background:var(--surface);border-radius:16px;width:100%;max-width:620px;max-height:90vh;overflow-y:auto;box-shadow:0 16px 60px rgba(0,0,0,.3);}
+    .modal-header{background:var(--solid);color:#fff;padding:16px 22px;border-radius:16px 16px 0 0;display:flex;align-items:center;justify-content:space-between;}
+    .modal-header h3{font-size:15px;font-weight:700;margin:0;}
+    .modal-close{background:none;border:none;color:#fff;font-size:20px;cursor:pointer;line-height:1;}
+    .modal-body{padding:22px;}
+    .modal-footer{padding:16px 22px;border-top:1px solid var(--hairline-2);display:flex;justify-content:flex-end;gap:10px;}
+    .form-group{margin-bottom:16px;}
+    .form-label{font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:5px;display:block;}
+    .form-control{width:100%;padding:9px 13px;border:1.5px solid var(--hairline);border-radius:8px;font-size:13.5px;font-family:inherit;}
+    .form-control:focus{outline:none;border-color:var(--primary);}
+    textarea.form-control{resize:vertical;min-height:72px;}
+    .form-hint{font-size:12px;color:var(--text-3);margin-top:4px;}
+    .translate-row{display:flex;gap:8px;align-items:flex-start;}
+    .translate-row textarea{flex:1;}
+    .btn-translate{background:var(--solid);color:#fff;border:none;border-radius:7px;padding:8px 12px;font-size:12px;cursor:pointer;white-space:nowrap;margin-top:0;display:flex;align-items:center;gap:5px;transition:background .2s;}
+    .btn-translate:hover{background:var(--solid-2);}
+    .btn-translate:disabled{opacity:.5;cursor:not-allowed;}
+    .jury-row{background:var(--surface-2);border:1px solid var(--hairline);border-radius:9px;padding:13px;margin-bottom:10px;}
+    .jury-row h5{font-size:12px;font-weight:700;color:var(--heading);margin-bottom:8px;}
+    .jury-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    .bullet-item{display:flex;gap:8px;margin-bottom:8px;align-items:center;}
+    .bullet-item input{flex:1;}
+    .btn-rm{background:none;border:1px solid var(--bad-line);color:var(--bad);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;}
+    .btn-add-line{background:none;border:1.5px dashed var(--faint);color:var(--text-3);border-radius:7px;padding:7px 14px;font-size:12px;cursor:pointer;width:100%;margin-top:4px;transition:all .15s;}
+    .btn-add-line:hover{border-color:var(--primary);color:var(--link);}
+    .author-chip{display:inline-flex;align-items:center;gap:6px;background:var(--tint);border:1px solid var(--tint-line);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--link-strong);margin:3px;}
+    .chip-rm{background:none;border:none;cursor:pointer;color:var(--on-tint);font-size:14px;line-height:1;}
+
+    /* ── Utility ── */
+    .btn-primary{background:var(--solid);color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13.5px;font-weight:600;cursor:pointer;transition:background .2s;}
+    .btn-primary:hover{background:var(--solid-2);}
+    .btn-secondary{background:var(--surface-2);color:var(--text-2);border:1px solid var(--hairline);border-radius:8px;padding:9px 18px;font-size:13.5px;cursor:pointer;}
+    .btn-green{background:var(--ok-fill);color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13.5px;font-weight:600;cursor:pointer;}
+    .spinner{display:inline-block;width:16px;height:16px;border:2px solid #fff4;border-top-color:var(--surface);border-radius:50%;animation:spin .7s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+    @media(max-width:576px){
+      .login-card{padding:32px 22px;}
+      .page-body{padding:18px 14px;}
+      .jury-grid{grid-template-columns:1fr;}
+    }
+  
+    /* ── Email composer ── */
+    .mail-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;}
+    @media (max-width:1050px){ .mail-cols{grid-template-columns:1fr;} }
+    .mail-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+      box-shadow:var(--shadow);padding:16px;}
+    .mail-card + .mail-card{margin-top:14px;}
+    .mail-cols > div:last-child{position:sticky;top:16px;}
+    .mail-field{margin-bottom:13px;}
+    .mail-field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;}
+    .mail-field input,.mail-field textarea{width:100%;padding:9px 12px;border:1px solid var(--line);
+      border-radius:8px;font-family:var(--font-body);font-size:14px;color:var(--text);background:var(--surface);}
+    .mail-field textarea{resize:vertical;line-height:1.55;}
+    .mail-field textarea.mono,.mail-field input.mono{font-family:var(--font-mono);font-size:12.5px;}
+    .mail-field input:focus,.mail-field textarea:focus{outline:none;border-color:var(--primary);
+      box-shadow:0 0 0 3px var(--tint);}
+    .mail-hint{font-size:12px;color:var(--slate-soft);margin-top:4px;}
+    .mail-row{display:flex;gap:12px;flex-wrap:wrap;}
+    .mail-row > *{flex:1;min-width:180px;}
+    .mail-chip{font-family:var(--font-mono);font-size:12px;background:var(--tint);color:var(--link);
+      border-radius:20px;padding:2px 9px;margin-left:5px;}
+    .mail-chip.bad{background:var(--rust-dim);color:var(--bad);}
+    .mail-link{background:none;border:none;color:var(--link);font-size:12px;cursor:pointer;
+      font-family:var(--font-body);padding:0;margin-left:8px;text-decoration:underline;}
+    .mail-seg{display:inline-flex;background:var(--line-soft);border:1px solid var(--line);
+      border-radius:9px;padding:3px;gap:3px;margin-bottom:8px;}
+    .mail-seg button{border:none;background:transparent;border-radius:6px;padding:5px 13px;font-size:12.5px;
+      font-weight:600;color:var(--slate);cursor:pointer;font-family:var(--font-body);}
+    .mail-seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08);}
+    .mail-switch{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink-soft);cursor:pointer;}
+    .mail-switch input{width:16px;height:16px;accent-color:var(--primary);cursor:pointer;}
+    .mail-alert{border-radius:8px;padding:10px 13px;font-size:13px;margin-bottom:14px;display:none;line-height:1.5;}
+    .mail-alert.err{background:var(--rust-dim);color:var(--bad);border:1px solid var(--bad-line);display:block;}
+    .mail-alert.ok{background:var(--olive-dim);color:var(--ok);border:1px solid var(--ok-line);display:block;}
+    .mail-alert.warn{background:var(--amber-dim);color:var(--warn);border:1px solid var(--warn-line);display:block;}
+    .mail-alert.info{background:var(--tint);color:var(--link);border:1px solid var(--tint-line);display:block;}
+    #mail-preview{width:100%;height:600px;border:1px solid var(--line);border-radius:10px;background:#fff;}
+    .mail-results{font-size:12.5px;margin-top:10px;}
+    .mail-results div{padding:4px 0;border-bottom:1px dashed var(--line-soft);display:flex;gap:8px;align-items:baseline;}
+    .mail-results div:last-child{border-bottom:none;}
+    .mail-results .em{font-family:var(--font-mono);font-size:12px;}
+    .mail-results .good{color:var(--ok);}
+    .mail-results .bad{color:var(--bad);}
+    .mail-book{max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:6px;}
+    .mail-book label{display:flex;align-items:center;gap:9px;padding:6px 8px;font-size:13px;
+      border-radius:6px;cursor:pointer;}
+    .mail-book label:hover{background:var(--line-soft);}
+    .mail-book .who{flex:1;}
+    .mail-book .em{font-family:var(--font-mono);font-size:12px;color:var(--slate);}
+  
+    .mailbox-back{position:fixed;inset:0;background:rgba(16,24,38,.45);display:none;
+      align-items:flex-start;justify-content:center;padding:44px 18px;overflow-y:auto;z-index:90;}
+    .mailbox-back.open{display:flex;}
+    .mailbox-card{background:var(--card);border-radius:var(--radius);box-shadow:0 20px 60px rgba(16,24,38,.25);
+      width:100%;max-width:520px;padding:22px;}
+    @media (max-width: 576px) {
+      .page-body > .d-flex { flex-wrap: wrap; row-gap: 12px; }
+      .session-card { flex-wrap: wrap; padding: 16px; }
+      .session-info { flex: 1 1 60%; min-width: 0; }
+      .session-modified { order: 5; flex: 1 1 100%; }
+      .session-arrow { display: none; }
+    }
+    #scr-mail .page-body { max-width: 1240px; }
+    @media (min-width: 1200px) { #scr-mail .mail-cols { grid-template-columns: minmax(0, 1fr) 660px; } }
+  </style>
+<link rel="stylesheet" href="/theme.css"/>
+</head>
+<body data-app="meetings">
+
+<!-- ═══ LOGIN ═══════════════════════════════════════════════════════════════ -->
+<div id="scr-login" class="screen active">
+  <div class="login-card">
+    <img src="https://usif-3jra.github.io/epme-study-plan/assets/logo_ECE.png" alt="BAU" class="login-logo"/>
+    <h1 class="login-title">Department Meeting Organizer</h1>
+    <p class="login-sub">ECE Department — Faculty of Engineering<br>Beirut Arab University</p>
+    <label class="login-label" for="inp-id">Supervisor ID</label>
+    <input id="inp-id" type="text" class="login-input" placeholder="e.g. F20170170" autocomplete="username" style="margin-bottom:12px;"/>
+    <label class="login-label" for="inp-pw">Password</label>
+    <input id="inp-pw" type="password" class="login-input" placeholder="••••••••" autocomplete="current-password"/>
+    <div id="login-err" class="login-err"></div>
+    <button class="btn-login" id="btn-login" onclick="Auth.login()">
+      <span id="login-label">Sign In</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══ DASHBOARD ════════════════════════════════════════════════════════════ -->
+<div id="scr-dash" class="screen">
+  <div class="topbar">
+    <img src="/logo_w.png" alt="BAU" class="topbar-logo" onerror="this.style.display='none'"/>
+    <div class="topbar-sep"></div>
+    <div style="flex:1">
+      <div class="topbar-univ">Beirut Arab University</div>
+      <div class="topbar-title">Meeting Organizer</div>
+      <span class="topbar-sub">ECE Department &middot; v05-23-12-2026 R09</span>
+    </div>
+    <span class="topbar-name" id="dash-sup-name"></span>
+    <button class="btn-topbar" onclick="Auth.logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+  </div>
+  <div class="page-body">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+      <div>
+        <div class="page-heading">Meeting Sessions</div>
+        <div class="page-sub">Click a session to add or view your agenda points</div>
+      </div>
+      <div id="dash-actions" class="d-flex gap-2">
+        <button class="btn-ghost" onclick="Mailer.open()">
+          <i class="fas fa-envelope me-1"></i> Send Email
+        </button>
+        <button class="btn-primary" onclick="Dashboard.createSession()">
+          <i class="fas fa-plus me-1"></i> New Session
+        </button>
+      </div>
+    </div>
+    <div id="session-list">
+      <div class="text-center py-5 text-secondary"><div class="spinner" style="border-top-color:var(--primary);border-color:var(--hairline);border-top-color:var(--primary);width:28px;height:28px;"></div><p class="mt-3 small">Loading sessions…</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SESSION VIEW ══════════════════════════════════════════════════════════ -->
+<div id="scr-session" class="screen">
+  <div class="topbar">
+    <button class="btn-topbar btn-back" onclick="Session.stopPolling();showScreen('dash');Dashboard.load()"><i class="fas fa-arrow-left"></i></button>
+    <div style="flex:1;margin-left:8px;">
+      <div class="topbar-title" id="sess-topbar-title">Session</div>
+      <span class="topbar-sub" id="sess-topbar-sub"></span>
+    </div>
+    <div style="text-align:right;margin-right:14px;line-height:1.5;min-width:0;flex-shrink:1;">
+      <div id="sess-info-date" style="font-size:12px;color:var(--bar-fg);white-space:nowrap;"></div>
+      <div id="sess-info-modified" style="font-size:12px;color:var(--bar-fg2);white-space:nowrap;"></div>
+      <div id="sess-poll-indicator" style="display:none;font-size:12px;color:var(--bar-fg);white-space:nowrap;"><span style="display:inline-block;width:6px;height:6px;background:#4ade80;border-radius:50%;margin-right:3px;vertical-align:middle;animation:pulse 2s ease-in-out infinite;"></span>Live</div>
+    </div>
+    <button class="btn-topbar" style="flex-shrink:0;display:none;" id="btn-export-report" onclick="Export.open()"><i class="fas fa-download me-1"></i> Export Report</button>
+    <button class="btn-topbar" style="flex-shrink:0;" onclick="Auth.logout()" title="Logout"><i class="fas fa-sign-out-alt"></i></button>
+  </div>
+  <div class="page-body">
+    <div id="sess-new-entry-banner" style="display:none;background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;padding:8px 14px;font-size:12.5px;color:var(--warn-strong);margin-bottom:10px;display:none!important;">
+      <i class="fas fa-bell me-1"></i> New entries have been added. <button onclick="Session.refreshEntries()" style="background:none;border:none;color:var(--warn);font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Refresh list</button>
+    </div>
+    <div class="privacy-note mb-3"><i class="fas fa-lock me-1"></i> Your entries are <strong>private</strong> until the report is downloaded. All members' entries are combined at export time.</div>
+
+    <!-- Section A -->
+    <div class="section-panel">
+      <div class="section-header">
+        <div>
+          <h2>A. Student Affairs</h2>
+          <small>Degrees awarded, defense committees, student matters</small>
+        </div>
+        <div class="add-entry-wrap">
+          <button class="btn-topbar" onclick="toggleMenu('menu-a')"><i class="fas fa-plus me-1"></i> Add Entry</button>
+          <div class="add-entry-menu" id="menu-a">
+            <div class="add-entry-item" onclick="Modal.open('A','master_award')">Master's Degree Award<small>Student awarded master's degree</small></div>
+            <div class="add-entry-item" onclick="Modal.open('A','phd_award')">PhD Degree Award<small>Student awarded PhD degree</small></div>
+            <div class="add-entry-item" onclick="Modal.open('A','master_defense')">Master Defense Committee<small>Defense committee proposal</small></div>
+            <div class="add-entry-item" onclick="Modal.open('A','phd_defense')">PhD Defense Committee<small>Defense committee proposal</small></div>
+            <div class="add-entry-item" onclick="Modal.open('A','student_other')">Other<small>Any other student matter</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="section-body" id="entries-A">
+        <div class="empty-section"><i class="fas fa-inbox fa-lg mb-2 d-block"></i>No entries yet. Click "Add Entry" to add your first point.</div>
+      </div>
+    </div>
+
+    <!-- Section B -->
+    <div class="section-panel">
+      <div class="section-header">
+        <div>
+          <h2>B. Department Affairs</h2>
+          <small>Publications, course modifications, events, committees</small>
+        </div>
+        <div class="add-entry-wrap">
+          <button class="btn-topbar" onclick="toggleMenu('menu-b')"><i class="fas fa-plus me-1"></i> Add Entry</button>
+          <div class="add-entry-menu" id="menu-b">
+            <div class="add-entry-item" onclick="Modal.open('B','conf_accepted')">Accepted Conference Paper<small>Conference paper accepted, awaiting publication</small></div>
+            <div class="add-entry-item" onclick="Modal.open('B','conf_published')">Published Conference Paper<small>Conference paper already published</small></div>
+            <div class="add-entry-item" onclick="Modal.open('B','journal_accepted')">Accepted Journal Paper<small>Journal paper accepted, awaiting publication</small></div>
+            <div class="add-entry-item" onclick="Modal.open('B','journal_published')">Published Journal Paper<small>Journal paper already published</small></div>
+            <div class="add-entry-item" onclick="Modal.open('B','course_mod')">Course Modification<small>Changes to any course</small></div>
+            <div class="add-entry-item" onclick="Modal.open('B','event')">Event / Activity<small>Event organized or participated in</small></div>
+            <div class="add-entry-item" onclick="Modal.open('B','dept_other')">Others (Bullet Point List)<small>Committee roles, other activities</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="section-body" id="entries-B">
+        <div class="empty-section"><i class="fas fa-inbox fa-lg mb-2 d-block"></i>No entries yet.</div>
+      </div>
+    </div>
+
+    <!-- Section C -->
+    <div class="section-panel">
+      <div class="section-header">
+        <div>
+          <h2>C. New Issues</h2>
+          <small>New points raised by members</small>
+        </div>
+        <button class="btn-topbar" onclick="Modal.open('C','new_issue')"><i class="fas fa-plus me-1"></i> Add Entry</button>
+      </div>
+      <div class="section-body" id="entries-C">
+        <div class="empty-section"><i class="fas fa-inbox fa-lg mb-2 d-block"></i>No entries yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ EXPORT SCREEN ════════════════════════════════════════════════════════ -->
+<!-- ═══ MAILER OVERLAY ═══════════════════════════════════════════════════════ -->
+<div id="mailbox-back" class="mailbox-back">
+  <div class="mailbox-card">
+    <h5 id="mailbox-title" style="font-size:16px;margin-bottom:12px;"></h5>
+    <div id="mailbox-body"></div>
+    <div class="d-flex justify-content-end gap-2 mt-3">
+      <button class="btn-ghost" onclick="MailBox.close()">Close</button>
+      <button class="btn-primary" id="mailbox-ok" onclick="MailBox.confirm()">Use selected</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ EMAIL COMPOSER ════════════════════════════════════════════════════════ -->
+<div id="scr-mail" class="screen">
+  <div class="topbar">
+    <img src="/logo_w.png" alt="BAU" class="topbar-logo" onerror="this.style.display='none'"/>
+    <div class="topbar-sep"></div>
+    <div style="flex:1">
+      <div class="topbar-univ">Beirut Arab University</div>
+      <div class="topbar-title">Send Email</div>
+      <span class="topbar-sub">ECE Department — BAU</span>
+    </div>
+    <span class="topbar-name" id="mail-sup-name"></span>
+    <button class="btn-topbar" onclick="showScreen('dash')"><i class="fas fa-arrow-left"></i> Back</button>
+  </div>
+
+  <div class="page-body">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div>
+        <div class="page-heading">Compose a message</div>
+        <div class="page-sub">Sent from the department address, with replies going to you</div>
+      </div>
+      <button class="btn-ghost" onclick="Mailer.history()"><i class="fas fa-clock-rotate-left me-1"></i> History</button>
+    </div>
+
+    <div id="mail-msg" class="mail-alert"></div>
+
+    <div class="mail-cols">
+      <div>
+        <div class="mail-card">
+          <div class="mail-field">
+            <label>Recipients <span id="mail-count" class="mail-chip">0</span>
+              <button class="mail-link" onclick="Mailer.book()">choose colleagues</button>
+            </label>
+            <textarea id="mail-to" rows="3" class="mono"
+              placeholder="one@bau.edu.lb, two@bau.edu.lb" oninput="Mailer.count()"></textarea>
+            <div class="mail-hint">Commas, spaces or new lines. Everyone gets their own copy — no one sees the other addresses.</div>
+          </div>
+
+          <div class="mail-field">
+            <label for="mail-subject">Subject</label>
+            <input type="text" id="mail-subject" oninput="Mailer.touch()" placeholder="e.g. Department meeting — Thursday"/>
+          </div>
+
+          <div class="mail-field">
+            <label>Content</label>
+            <div class="mail-seg">
+              <button id="mail-mode-text" class="on" onclick="Mailer.mode('text')">Plain text</button>
+              <button id="mail-mode-html" onclick="Mailer.mode('html')">HTML</button>
+            </div>
+            <textarea id="mail-body" rows="13" oninput="Mailer.touch()"
+              placeholder="Write your message.&#10;&#10;Leave a blank line between paragraphs."></textarea>
+            <div class="mail-hint" id="mail-mode-hint">Blank lines become paragraphs; single line breaks stay as breaks.</div>
+          </div>
+        </div>
+
+        <div class="mail-card">
+          <label class="mail-switch">
+            <input type="checkbox" id="mail-lh" checked onchange="Mailer.touch()"/>
+            Use the department letterhead
+          </label>
+          <div id="mail-lh-fields" style="margin-top:12px;">
+            <div class="mail-row">
+              <div class="mail-field">
+                <label for="mail-title">Header title</label>
+                <input type="text" id="mail-title" value="Beirut Arab University" oninput="Mailer.touch()"/>
+              </div>
+              <div class="mail-field">
+                <label for="mail-sub">Header subtitle</label>
+                <input type="text" id="mail-sub" value="Faculty of Engineering — ECE Department" oninput="Mailer.touch()"/>
+              </div>
+            </div>
+            <div class="mail-field">
+              <label for="mail-footer">Footer line <span style="font-weight:400;color:var(--text-3)">(optional)</span></label>
+              <input type="text" id="mail-footer" oninput="Mailer.touch()" placeholder="Leave blank for the default"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="mail-card">
+          <div class="d-flex gap-2 align-items-center flex-wrap">
+            <button class="btn-ghost" onclick="Mailer.test()">Send a test to myself</button>
+            <div style="flex:1"></div>
+            <button class="btn-ghost" onclick="Mailer.clear()">Clear</button>
+            <button class="btn-primary" id="mail-send" onclick="Mailer.send()">Send</button>
+          </div>
+          <div id="mail-results" class="mail-results"></div>
+        </div>
+      </div>
+
+      <div class="mail-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div><strong style="font-size:13px;">Preview</strong>
+            <div class="mail-hint" style="margin:0;">Exactly what will be sent</div></div>
+          <button class="btn-ghost" onclick="Mailer.refresh()">Refresh</button>
+        </div>
+        <iframe id="mail-preview" title="Email preview"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="scr-export" class="screen">
+  <div class="topbar">
+    <button class="btn-topbar btn-back" onclick="showScreen('session');Session.startPolling()"><i class="fas fa-arrow-left"></i></button>
+    <div style="flex:1;margin-left:8px;">
+      <div class="topbar-title">Export Meeting Report</div>
+      <span class="topbar-sub">Generate PDF or Word document</span>
+    </div>
+    <button class="btn-topbar" onclick="Auth.logout()" title="Logout"><i class="fas fa-sign-out-alt"></i></button>
+  </div>
+  <div class="page-body">
+    <div class="export-card">
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <label class="export-label">Session Number</label>
+          <select id="exp-session" class="export-input" onchange="Export.onSessionChange()"></select>
+        </div>
+        <div class="col-md-4">
+          <label class="export-label">Meeting Date</label>
+          <input type="date" id="exp-date" class="export-input" onchange="Export.onDetailsChange()"/>
+        </div>
+        <div class="col-md-4">
+          <label class="export-label">Meeting Time</label>
+          <input type="time" id="exp-time" class="export-input" onchange="Export.onDetailsChange()"/>
+        </div>
+      </div>
+      <div class="mb-4">
+        <div class="modified-stamp"><i class="fas fa-history me-1"></i> Last modified: <strong id="exp-modified">—</strong></div>
+      </div>
+      <div class="d-flex gap-3 flex-wrap">
+        <button class="btn-export pdf" id="btn-exp-pdf" onclick="Export.generatePDF()">
+          <i class="fas fa-file-pdf"></i> Export PDF
+        </button>
+        <button class="btn-export word" id="btn-exp-word" onclick="Export.generateWord()">
+          <i class="fas fa-file-word"></i> Export Word
+        </button>
+      </div>
+      <p class="mt-3" style="font-size:12px;color:var(--text-3);"><i class="fas fa-info-circle me-1"></i>The report aggregates all members' entries. Entries are ordered by submission time within each section.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CREATE SESSION MODAL ══════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="create-session-modal" onclick="if(event.target===this)el('create-session-modal').classList.remove('open')">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-header">
+      <h3><i class="fas fa-calendar-plus me-2"></i>New Meeting Session</h3>
+      <button class="modal-close" onclick="el('create-session-modal').classList.remove('open')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-3);margin-bottom:16px;">You can set the meeting date and time now, or fill them in later from the Export screen.</p>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="export-label">Meeting Date <span style="font-weight:400;color:var(--text-3);">(optional)</span></label>
+          <input type="date" id="new-sess-date" class="export-input"/>
+        </div>
+        <div class="col-md-6">
+          <label class="export-label">Meeting Time <span style="font-weight:400;color:var(--text-3);">(optional)</span></label>
+          <input type="time" id="new-sess-time" class="export-input"/>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="el('create-session-modal').classList.remove('open')">Cancel</button>
+      <button class="btn-primary" id="btn-confirm-create" onclick="Dashboard.confirmCreate()">
+        <i class="fas fa-plus me-1"></i> Create Session
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ DELEGATE MODAL ═══════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="delegate-modal" onclick="if(event.target===this)Delegates.close()">
+  <div class="modal-box" style="max-width:520px;">
+    <div class="modal-header">
+      <h3><i class="fas fa-user-shield me-2"></i>Manage Meeting Delegates</h3>
+      <button class="modal-close" onclick="Delegates.close()">×</button>
+    </div>
+    <div class="modal-body" id="delegate-body"><div class="text-center py-4"><div class="spinner" style="border-top-color:var(--primary);border-color:var(--hairline);width:24px;height:24px;margin:auto;"></div></div></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="Delegates.close()">Close</button>
+      <button class="btn-primary" onclick="Delegates.save()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ENTRY MODAL ══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)Modal.close()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title">Add Entry</h3>
+      <button class="modal-close" onclick="Modal.close()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="Modal.close()">Cancel</button>
+      <button class="btn-primary" id="modal-save-btn" onclick="Modal.submit()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Utilities ──────────────────────────────────────────────────────────────
+const PROGRAMS = ['Computer Engineering','Communications and Electronics Engineering','Electrical Power and Machines Engineering','Biomedical Engineering'];
+const RANKS = ['Professor','Associate Professor','Assistant Professor','Lecturer','Researcher'];
+
+function ordinal(n) {
+  const n10 = n%10, n100 = n%100;
+  if (n100>=11&&n100<=13) return n+'th';
+  if (n10===1) return n+'st';
+  if (n10===2) return n+'nd';
+  if (n10===3) return n+'rd';
+  return n+'th';
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  const dt = new Date(d+'T00:00:00');
+  return dt.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
+}
+
+function fmtTime(t) {
+  if (!t) return '—';
+  const [h,m] = String(t).split(':');
+  const hr=parseInt(h), ampm=hr>=12?'PM':'AM', h12=hr%12||12;
+  return `${h12}:${m||'00'} ${ampm}`;
+}
+
+function fmtModified(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})+' at '+d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+}
+
+function meetingDateStr(dateStr, timeStr) {
+  if (!dateStr) return '—';
+  // Normalize: Neon may return a Date object or ISO string "2026-06-22T00:00:00.000Z"
+  const dateOnly = (dateStr instanceof Date)
+    ? dateStr.toISOString().split('T')[0]
+    : String(dateStr).split('T')[0];
+  const d = new Date(dateOnly + 'T12:00:00');
+  if (isNaN(d.getTime())) return '—';
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  let s = `${days[d.getDay()]}. ${months[d.getMonth()]} ${ordinal(d.getDate())}, ${d.getFullYear()}`;
+  if (timeStr) {
+    const tStr = (timeStr instanceof Date) ? timeStr.toTimeString().substring(0,5) : String(timeStr).substring(0,5);
+    const [h,m] = tStr.split(':');
+    const hr = parseInt(h), mn = m||'00';
+    const ampm = hr>=12?'PM':'AM', h12 = hr%12||12;
+    s += `, at ${h12}:${mn} ${ampm}`;
+  }
+  return s;
+}
+
+function arabicTextToImg(text) {
+  if (!text || !text.trim()) return null;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const px = 48; // High resolution so PDF downscale stays crisp
+  const font = `${px}px Arial,"Segoe UI",Tahoma,sans-serif`;
+  ctx.font = font;
+  const w = Math.ceil(ctx.measureText(text).width) + 24;
+  const h = Math.ceil(px * 1.6);
+  canvas.width = Math.max(w, 10); canvas.height = h;
+  // Canvas resize resets context — re-apply all properties
+  ctx.font = font;
+  ctx.fillStyle = '#1e1e1e';
+  ctx.textAlign = 'right';
+  ctx.direction = 'rtl';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width - 6, h / 2);
+  return { dataURL: canvas.toDataURL('image/png'), w: canvas.width, h };
+}
+
+function justifyTextLine(doc, line, x, y, maxW) {
+  const words = line.trim().split(/\s+/);
+  if (words.length <= 1) { doc.text(line, x, y); return; }
+  const totalW = words.reduce((s, w) => s + doc.getTextWidth(w), 0);
+  const spaceW = (maxW - totalW) / (words.length - 1);
+  let xPos = x;
+  words.forEach(word => { doc.text(word, xPos, y); xPos += doc.getTextWidth(word) + spaceW; });
+}
+
+
+async function api(action, ...args) {
+  const r = await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,args})});
+  return r.json();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('scr-'+id).classList.add('active');
+}
+
+function toggleMenu(id) {
+  document.querySelectorAll('.add-entry-menu').forEach(m=>{if(m.id!==id)m.classList.remove('open');});
+  document.getElementById(id).classList.toggle('open');
+}
+document.addEventListener('click',e=>{
+  if (!e.target.closest('.add-entry-wrap')) document.querySelectorAll('.add-entry-menu').forEach(m=>m.classList.remove('open'));
+});
+
+function el(id){return document.getElementById(id);}
+// commas, semicolons, spaces or new lines all separate addresses
+const SPLIT_RE = /[\s,;]+/;
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+async function translateToArabic(text) {
+  if (!text.trim()) return '';
+  const url = 'https://translate.googleapis.com/translate_a/single?'+new URLSearchParams({client:'gtx',sl:'en',tl:'ar',dt:'t',q:text});
+  try {
+    const r = await fetch(url);
+    const data = await r.json();
+    return data[0].map(x=>x[0]).join('');
+  } catch { return ''; }
+}
+
+
+// ══ Small overlay used by the mailer (address book / history) ═════════════
+const MailBox = {
+  _onOk: null,
+  show(title, html, onOk) {
+    el('mailbox-title').textContent = title;
+    el('mailbox-body').innerHTML = html;
+    el('mailbox-ok').style.display = onOk ? '' : 'none';
+    this._onOk = onOk || null;
+    el('mailbox-back').classList.add('open');
+  },
+  close() { el('mailbox-back').classList.remove('open'); this._onOk = null; },
+  confirm() { const f = this._onOk; this.close(); if (f) f(); },
+};
+
+// ══ Department mailer ═════════════════════════════════════════════════════
+// Any signed-in supervisor may send from the department address. Every message
+// carries their name and a reply-to pointing at them, and each send is logged.
+const Mailer = {
+  _mode: 'text',
+  _timer: null,
+
+  open() {
+    el('mail-sup-name').textContent = (Auth.supervisor && Auth.supervisor.name) || '';
+    this.restore();
+    showScreen('mail');
+    this.count();
+    this.refresh();
+  },
+
+  note(text, kind) {
+    const b = el('mail-msg');
+    if (!text) { b.className = 'mail-alert'; b.innerHTML = ''; return; }
+    b.className = 'mail-alert ' + (kind || 'err');
+    b.innerHTML = text;
+  },
+
+  mode(m) {
+    this._mode = m;
+    el('mail-mode-text').classList.toggle('on', m === 'text');
+    el('mail-mode-html').classList.toggle('on', m === 'html');
+    el('mail-body').classList.toggle('mono', m === 'html');
+    el('mail-mode-hint').textContent = m === 'text'
+      ? 'Blank lines become paragraphs; single line breaks stay as breaks.'
+      : 'Your markup is sent as-is. Use inline styles — mail clients ignore style blocks.';
+    this.touch();
+  },
+
+  list() {
+    return String(el('mail-to').value || '').split(SPLIT_RE).map(t => t.trim()).filter(Boolean);
+  },
+
+  count() {
+    const n = this.list().length;
+    const c = el('mail-count');
+    c.textContent = n;
+    c.className = 'mail-chip' + (n > 200 ? ' bad' : '');
+    this.save();
+  },
+
+  payload() {
+    return {
+      to: el('mail-to').value,
+      subject: el('mail-subject').value,
+      body: el('mail-body').value,
+      mode: this._mode,
+      letterhead: el('mail-lh').checked,
+      title: el('mail-title').value,
+      subtitle: el('mail-sub').value,
+      footer: el('mail-footer').value,
+    };
+  },
+
+  touch() {
+    el('mail-lh-fields').style.display = el('mail-lh').checked ? '' : 'none';
+    this.save();
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => this.refresh(), 400);
+  },
+
+  async refresh() {
+    const r = await api('mailPreview', Auth.token, this.payload());
+    if (!r || !r.success) return;
+    const d = el('mail-preview').contentDocument;
+    d.open();
+    d.write(r.html || '<p style="font-family:sans-serif;color:#888">Nothing to preview yet.</p>');
+    d.close();
+  },
+
+  async book() {
+    const r = await api('mailRecipientBook', Auth.token);
+    if (!r.success) { this.note(r.message, 'err'); return; }
+    const already = new Set(this.list().map(e => e.toLowerCase()));
+    const rows = r.people.map(pn =>
+      '<label><input type="checkbox" data-em="' + pn.email + '" ' +
+      (already.has(pn.email.toLowerCase()) ? 'checked' : '') + '/>' +
+      '<span class="who">' + pn.name +
+      (pn.program ? ' <span class="em">· ' + pn.program + '</span>' : '') + '</span>' +
+      '<span class="em">' + pn.email + '</span></label>').join('');
+    MailBox.show('Choose colleagues',
+      '<div class="mail-book" id="book-list">' +
+      (rows || '<p class="small text-secondary">No colleague addresses on file.</p>') + '</div>',
+      () => {
+        const picked = [].slice.call(document.querySelectorAll('#book-list input:checked'))
+          .map(c => c.dataset.em);
+        el('mail-to').value = picked.join(', ');
+        this.count();
+      });
+  },
+
+  async send(one) {
+    const p = this.payload();
+    if (one) p.to = one;
+    const n = one ? 1 : this.list().length;
+    if (!one && n > 1 && !confirm('Send this message to ' + n + ' recipients?')) return;
+
+    const btn = el('mail-send');
+    btn.disabled = true;
+    this.note('Sending…', 'info');
+    el('mail-results').innerHTML = '';
+    try {
+      const r = await api('mailSend', Auth.token, p);
+      if (!r.success) { this.note(r.message, 'err'); return; }
+      const okN = r.sent.length, badN = r.failed.length;
+      this.note(badN
+        ? 'Sent ' + okN + ', failed ' + badN + '. See below.'
+        : 'Sent to ' + okN + ' recipient' + (okN === 1 ? '' : 's') + '.' +
+          (r.replyTo ? ' Replies will come to ' + r.replyTo + '.' : ''),
+        badN ? 'warn' : 'ok');
+      el('mail-results').innerHTML =
+        r.sent.map(e => '<div><span class="good">&#10003;</span><span class="em">' + e + '</span></div>').join('') +
+        r.failed.map(f => '<div><span class="bad">&#10007;</span><span class="em">' + f.email +
+          '</span><span style="color:var(--bad)">' + f.error + '</span></div>').join('');
+    } catch (e) {
+      this.note('Could not reach the server: ' + (e.message || e), 'err');
+    } finally { btn.disabled = false; }
+  },
+
+  test() {
+    const me = (Auth.supervisor && Auth.supervisor.email) || '';
+    const to = prompt('Send a test copy to which address?', me);
+    if (to) this.send(to);
+  },
+
+  clear() {
+    if (!confirm('Clear the recipients, subject and message?')) return;
+    ['mail-to', 'mail-subject', 'mail-body'].forEach(id => { el(id).value = ''; });
+    el('mail-results').innerHTML = '';
+    this.note('');
+    this.count();
+    this.refresh();
+  },
+
+  async history() {
+    const r = await api('mailHistory', Auth.token, false);
+    if (!r.success) { this.note(r.message, 'err'); return; }
+    const rows = r.items.map(i =>
+      '<div style="padding:8px 0;border-bottom:1px dashed var(--hairline);">' +
+      '<div style="font-size:13px;font-weight:600;">' + (i.subject || '(no subject)') + '</div>' +
+      '<div style="font-size:12px;color:var(--text-3);margin-top:2px;">' +
+      new Date(i.at).toLocaleString() + ' · by ' + i.by + ' · ' + i.sent + ' sent' +
+      (i.failed ? ', ' + i.failed + ' failed' : '') + '</div>' +
+      '<div style="font-size:12px;color:var(--text-3);font-family:var(--font-mono);margin-top:3px;' +
+      'word-break:break-all;">' + i.recipients + '</div></div>').join('');
+    MailBox.show(r.isAdmin ? 'Email history — everyone' : 'Your sent messages',
+      '<div style="max-height:400px;overflow-y:auto;">' +
+      (rows || '<p class="small text-secondary">Nothing sent yet.</p>') + '</div>');
+  },
+
+  save() {
+    try {
+      sessionStorage.setItem('mtg_mail',
+        JSON.stringify(Object.assign(this.payload(), { mode: this._mode })));
+    } catch (e) { /* storage may be unavailable */ }
+  },
+
+  restore() {
+    let d = null;
+    try { d = JSON.parse(sessionStorage.getItem('mtg_mail') || 'null'); } catch (e) { d = null; }
+    if (!d) { this.mode('text'); return; }
+    el('mail-to').value = d.to || '';
+    el('mail-subject').value = d.subject || '';
+    el('mail-body').value = d.body || '';
+    el('mail-lh').checked = d.letterhead !== false;
+    if (d.title) el('mail-title').value = d.title;
+    if (d.subtitle) el('mail-sub').value = d.subtitle;
+    if (d.footer) el('mail-footer').value = d.footer;
+    this.mode(d.mode === 'html' ? 'html' : 'text');
+    el('mail-lh-fields').style.display = el('mail-lh').checked ? '' : 'none';
+  },
+};
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+const Auth = {
+  token: sessionStorage.getItem('mtg_token'),
+  supervisor: JSON.parse(sessionStorage.getItem('mtg_sup')||'null'),
+  isDelegate: false,
+  supervisorList: [],
+
+  async login() {
+    const id = el('inp-id').value.trim();
+    const pw = el('inp-pw').value;
+    if (!id||!pw){Auth.err('Please enter your Supervisor ID and password.');return;}
+    el('btn-login').disabled=true; el('login-label').innerHTML='<span class="spinner"></span>';
+    const r = await api('loginSupervisor',id,pw);
+    el('btn-login').disabled=false; el('login-label').textContent='Sign In';
+    if (!r.success){Auth.err(r.message||'Login failed.');return;}
+    Auth.token=r.sessionToken; Auth.supervisor=r.supervisor;
+    sessionStorage.setItem('mtg_token',Auth.token);
+    sessionStorage.setItem('mtg_sup',JSON.stringify(Auth.supervisor));
+    el('login-err').style.display='none';
+    el('dash-sup-name').textContent=Auth.supervisor.name||'';
+    await loadDelegateInfo();
+    showScreen('dash');
+    Dashboard.load();
+  },
+
+  async logout() {
+    Session.stopPolling();
+    if (Auth.token) await api('logoutSession',Auth.token).catch(()=>{});
+    sessionStorage.removeItem('mtg_token'); sessionStorage.removeItem('mtg_sup');
+    Auth.token=null; Auth.supervisor=null; Auth.isDelegate=false; Auth.supervisorList=[];
+    showScreen('login');
+  },
+
+  err(msg){const e=el('login-err');e.textContent=msg;e.style.display='block';}
+};
+
+async function loadDelegateInfo() {
+  try {
+    const r = await api('getIsDelegateInfo', Auth.token);
+    Auth.isDelegate = r.isDelegate || false;
+    if (Auth.isDelegate || Auth.supervisor?.isAdmin) {
+      const sl = await api('getMeetingSupervisors', Auth.token);
+      if (sl.success) Auth.supervisorList = sl.supervisors || [];
+    }
+  } catch {}
+}
+
+// Enter key on login
+['inp-id','inp-pw'].forEach(id=>el(id).addEventListener('keydown',e=>{if(e.key==='Enter')Auth.login();}));
+
+// ── Dashboard ──────────────────────────────────────────────────────────────
+const Dashboard = {
+  sessions:[],
+
+  async load() {
+    const r = await api('getMeetingSessions',Auth.token);
+    if (!r.success){Auth.logout();return;}
+    Dashboard.sessions=r.sessions||[];
+    Dashboard.render();
+  },
+
+  render() {
+    // Update action buttons (admin gets delegate management)
+    const actDiv = el('dash-actions');
+    if (actDiv) actDiv.innerHTML = `
+      ${Auth.supervisor?.isAdmin ? `<button class="btn-secondary" onclick="Delegates.open()"><i class="fas fa-user-shield me-1"></i> Delegates</button>` : ''}
+      <button class="btn-primary" onclick="Dashboard.createSession()"><i class="fas fa-plus me-1"></i> New Session</button>`;
+    const list = el('session-list');
+    if (!Dashboard.sessions.length) {
+      list.innerHTML='<div class="empty-section" style="padding:40px;"><i class="fas fa-calendar-plus fa-2x mb-3 d-block" style="color:var(--faint);"></i>No sessions yet. Click "New Session" to start.</div>';
+      return;
+    }
+    list.innerHTML = Dashboard.sessions.map(s=>{
+      const canDelete = Auth.supervisor && (Auth.supervisor.isAdmin || s.created_by === Auth.supervisor.id);
+      const delBtn = canDelete ? `<button class="btn-del-session" onclick="event.stopPropagation();Dashboard.deleteSession(${s.id})"><i class="fas fa-trash-alt"></i></button>` : '';
+      const suffix = ordinal(s.session_number).replace(String(s.session_number),'');
+      return `
+      <div class="session-card" onclick="Session.load(${s.id})">
+        <div class="session-num"><span>${s.session_number}</span>${suffix}</div>
+        <div class="session-info">
+          <h3>${ordinal(s.session_number)} Session &mdash; Academic Year ${esc(s.academic_year)}</h3>
+          <p>${s.meeting_date ? 'Scheduled: '+fmtDate(s.meeting_date) : '<em>Date not set</em>'}</p>
+        </div>
+        <div class="session-modified">Modified<br>${fmtModified(s.last_modified_at)}</div>
+        ${delBtn}
+        <div class="session-arrow"><i class="fas fa-chevron-right"></i></div>
+      </div>`;
+    }).join('');
+  },
+
+  async deleteSession(sessionId) {
+    const s = Dashboard.sessions.find(x=>x.id===sessionId);
+    const label = s ? `${ordinal(s.session_number)} Session (${s.academic_year})` : `Session #${sessionId}`;
+    if (!confirm(`Delete ${label}?\n\nThis will permanently remove the session and all its entries.`)) return;
+    const r = await api('deleteSession', Auth.token, sessionId);
+    if (!r.success) { alert(r.message || 'Could not delete session.'); return; }
+    await Dashboard.load();
+  },
+
+  createSession() {
+    el('new-sess-date').value = '';
+    el('new-sess-time').value = '';
+    el('create-session-modal').classList.add('open');
+  },
+  async confirmCreate() {
+    const btn = el('btn-confirm-create');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Creating…';
+    try {
+      const r = await api('createMeetingSession', Auth.token);
+      if (!r.success) { alert(r.message || 'Error creating session.'); return; }
+      const date = el('new-sess-date').value || null;
+      const time = el('new-sess-time').value || null;
+      if (date || time) await api('updateSessionDetails', Auth.token, r.session.id, date, time);
+      el('create-session-modal').classList.remove('open');
+      await Dashboard.load();
+      Session.load(r.session.id);
+    } catch(e) {
+      alert('Error: ' + (e.message || 'Unknown error'));
+    } finally {
+      btn.disabled = false; btn.innerHTML = '<i class="fas fa-plus me-1"></i> Create Session';
+    }
+  }
+};
+
+// ── Delegate Management ────────────────────────────────────────────────────
+const Delegates = {
+  async open() {
+    el('delegate-modal').classList.add('open');
+    el('delegate-body').innerHTML='<div class="text-center py-4"><div class="spinner" style="border-top-color:var(--primary);border-color:var(--hairline);width:24px;height:24px;margin:auto;"></div></div>';
+    const [supR,delR] = await Promise.all([api('getMeetingSupervisors',Auth.token), api('getMeetingDelegates',Auth.token)]);
+    if (!supR.success||!delR.success){const msg=(delR.message||supR.message||'Server error');el('delegate-body').innerHTML=`<p class="text-danger p-3">Failed to load data.<br><small style="opacity:.75">${esc(msg)}</small></p>`;return;}
+    const delegateSet=new Set(delR.delegates.map(d=>d.supervisor_id));
+    el('delegate-body').innerHTML=`
+      <p class="form-hint mb-3">Delegates can view, edit, and delete all members' entries. They can also add entries on behalf of other supervisors.</p>
+      <div style="max-height:360px;overflow-y:auto;">
+        ${supR.supervisors.map(s=>`
+          <div class="d-flex align-items-center gap-2 mb-2 px-2 py-2" style="border:1px solid var(--hairline);border-radius:8px;">
+            <input type="checkbox" id="del-${esc(s.supervisor_id)}" value="${esc(s.supervisor_id)}" ${delegateSet.has(s.supervisor_id)?'checked':''} style="width:16px;height:16px;cursor:pointer;flex-shrink:0;"/>
+            <label for="del-${esc(s.supervisor_id)}" style="cursor:pointer;flex:1;margin:0;font-size:13px;">
+              <strong>${esc(s.name)}</strong><span style="font-size:12px;color:var(--text-3);margin-left:8px;">${esc(s.program||'')}</span>
+            </label>
+          </div>`).join('')}
+      </div>`;
+  },
+  async save() {
+    const ids=[...document.querySelectorAll('#delegate-body input[type=checkbox]:checked')].map(c=>c.value);
+    const r=await api('setMeetingDelegates',Auth.token,ids);
+    if (!r.success){alert(r.message||'Failed to save.');return;}
+    Delegates.close(); alert('Delegates updated successfully.');
+  },
+  close(){el('delegate-modal').classList.remove('open');}
+};
+
+// ── Session View ───────────────────────────────────────────────────────────
+const Session = {
+  id:null, info:null, entries:[],
+  _pollTimer:null, _lastModified:null,
+
+  async load(sessionId) {
+    Session.stopPolling();
+    Session.id=sessionId;
+    const s = Dashboard.sessions.find(x=>x.id===sessionId)||{session_number:'—',academic_year:'—'};
+    Session.info=s;
+    el('sess-topbar-title').textContent=`${ordinal(s.session_number)} Session`;
+    el('sess-topbar-sub').textContent=`Academic Year ${s.academic_year||''}`;
+    const mDate = s.meeting_date ? String(s.meeting_date).split('T')[0] : null;
+    const mTime = s.meeting_time ? String(s.meeting_time).substring(0,5) : null;
+    el('sess-info-date').textContent = 'Meeting Date: ' + (mDate ? fmtDate(mDate) + (mTime ? ' at ' + fmtTime(mTime) : '') : 'Not Scheduled');
+    Session._lastModified = s.last_modified_at || null;
+    el('sess-info-modified').textContent = 'Last Entry Made: ' + fmtModified(s.last_modified_at);
+    const isSuperUser = Auth.isDelegate || !!Auth.supervisor?.isAdmin;
+    const exportBtn = el('btn-export-report');
+    if (exportBtn) exportBtn.style.display = isSuperUser ? '' : 'none';
+    const banner = el('sess-new-entry-banner');
+    if (banner) banner.style.setProperty('display','none','important');
+    showScreen('session');
+    const r = isSuperUser
+      ? await api('getAllSessionEntries',Auth.token,sessionId)
+      : await api('getMySessionEntries',Auth.token,sessionId);
+    if (isSuperUser && !r.success) {
+      ['A','B','C'].forEach(s=>{ el('entries-'+s).innerHTML=`<div class="empty-section" style="color:var(--bad);"><i class="fas fa-exclamation-circle fa-lg mb-2 d-block"></i>${esc(r.message||'Could not load all entries.')}</div>`; });
+      return;
+    }
+    Session.entries = r.success ? (r.entries||[]) : [];
+    Session.render();
+    if (isSuperUser) Session.startPolling();
+  },
+
+  startPolling() {
+    Session.stopPolling();
+    Session._pollTimer = setInterval(Session.checkForUpdates, 30000);
+    const ind = el('sess-poll-indicator');
+    if (ind) ind.style.display = '';
+  },
+
+  stopPolling() {
+    if (Session._pollTimer) { clearInterval(Session._pollTimer); Session._pollTimer = null; }
+    const ind = el('sess-poll-indicator');
+    if (ind) ind.style.display = 'none';
+  },
+
+  async checkForUpdates() {
+    if (!Session.id || !Auth.token) return;
+    try {
+      const r = await api('getMeetingSessions', Auth.token);
+      if (!r.success) return;
+      const s = (r.sessions||[]).find(x=>x.id===Session.id);
+      if (!s) return;
+      if (s.last_modified_at && s.last_modified_at !== Session._lastModified) {
+        const banner = el('sess-new-entry-banner');
+        if (banner) banner.style.removeProperty('display');
+      }
+    } catch(_) {}
+  },
+
+  async refreshEntries() {
+    const banner = el('sess-new-entry-banner');
+    if (banner) banner.style.setProperty('display','none','important');
+    const r = await api('getAllSessionEntries',Auth.token,Session.id);
+    if (!r.success) { alert('Could not refresh entries.'); return; }
+    Session.entries = r.entries||[];
+    // Refresh last_modified_at display
+    const rs = await api('getMeetingSessions', Auth.token);
+    if (rs.success) {
+      const s = (rs.sessions||[]).find(x=>x.id===Session.id);
+      if (s) {
+        Session._lastModified = s.last_modified_at||null;
+        el('sess-info-modified').textContent = 'Last Entry Made: ' + fmtModified(s.last_modified_at);
+      }
+    }
+    Session.render();
+  },
+
+  render() {
+    const isSuperUser = Auth.isDelegate || !!Auth.supervisor?.isAdmin;
+    ['A','B','C'].forEach(sec=>{
+      const secEntries = Session.entries.filter(e=>e.section===sec);
+      const container = el('entries-'+sec);
+      if (!secEntries.length){
+        container.innerHTML='<div class="empty-section"><i class="fas fa-inbox fa-lg mb-2 d-block"></i>No entries yet.</div>';
+        return;
+      }
+      container.innerHTML=secEntries.map((e,i)=>{
+        const isOwn = !e.supervisor_id || e.supervisor_id === Auth.supervisor?.id;
+        const canEdit = isOwn || isSuperUser;
+        const d = e.entry_data || {};
+        let byLine = '';
+        if (isSuperUser && e.actual_supervisor_name) {
+          const attrName = d.__attributedName;
+          byLine = `<div style="font-size:12px;color:var(--text-3);margin-top:3px;">` +
+            `By: ${esc(e.actual_supervisor_name)}` +
+            (attrName && attrName !== e.actual_supervisor_name ? ` → On behalf of: <strong>${esc(attrName)}</strong>` : '') +
+            `</div>`;
+        }
+        return `
+        <div class="entry-item">
+          <div class="entry-num">${sec}.${i+1}</div>
+          <div class="entry-content">
+            <div class="entry-type-badge">${entryTypeLabel(e.entry_type)}</div>
+            <div class="entry-preview">${entryPreview(e)}</div>
+            ${byLine}
+          </div>
+          <div class="entry-actions">
+            ${canEdit?`<button class="btn-entry edit" onclick="Modal.openEdit(${e.id})"><i class="fas fa-edit"></i> Edit</button>`:''}
+            ${canEdit?`<button class="btn-entry del" onclick="Session.deleteEntry(${e.id})"><i class="fas fa-trash"></i></button>`:''}
+          </div>
+        </div>`;
+      }).join('');
+    });
+  },
+
+  async deleteEntry(id) {
+    if (!confirm('Delete this entry?')) return;
+    const r = await api('deleteMeetingEntry',Auth.token,id);
+    if (!r.success){alert('Error deleting entry.');return;}
+    Session.entries=Session.entries.filter(e=>e.id!==id);
+    Session.render();
+  }
+};
+
+function entryTypeLabel(t) {
+  const map={master_award:"Master's Award",phd_award:"PhD Award",master_defense:"Master Defense",phd_defense:"PhD Defense",student_other:"Other (Student)",conference:"Conference Paper",journal:"Journal Paper",conf_accepted:"Accepted Conference Paper",conf_published:"Published Conference Paper",journal_accepted:"Accepted Journal Paper",journal_published:"Published Journal Paper",course_mod:"Course Modification",event:"Event/Activity",dept_other:"Others (Bullet Point List)",new_issue:"New Issue"};
+  return map[t]||t;
+}
+
+function entryPreview(e) {
+  const d=e.entry_data||{};
+  switch(e.entry_type){
+    case 'master_award': case 'phd_award':
+      return esc(`${d.student_name||'—'} (${d.student_id||'—'}) — ${d.program||'—'}`);
+    case 'master_defense': case 'phd_defense':
+      return esc(`${d.student_name||'—'} — ${d.thesis_title_en||'—'}`);
+    case 'conference': case 'conf_accepted': case 'conf_published':
+    case 'journal': case 'journal_accepted': case 'journal_published':
+      return esc(d.title||'—');
+    case 'dept_other': {
+      const dispName = e.supervisor_name || d.__attributedName || Auth.supervisor?.name || '—';
+      return `${esc(dispName)}: ${(d.bullets||[]).map(b=>`• ${esc(b)}`).join(' ')||'(no bullets)'}`;
+    }
+    case 'course_mod':
+      if (d.old_description||d.new_description) return esc(`${d.old_description||'—'} → ${d.new_description||'—'}`);
+      return esc(d.text||'—');
+    case 'new_issue':
+      return esc(d.text||'—');
+    default:
+      return esc(d.text||JSON.stringify(d));
+  }
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────────
+const Modal = {
+  section:null, type:null, editId:null,
+
+  open(section, type) {
+    document.querySelectorAll('.add-entry-menu').forEach(m=>m.classList.remove('open'));
+    Modal.section=section; Modal.type=type; Modal.editId=null;
+    el('modal-title').textContent='Add — '+entryTypeLabel(type);
+    el('modal-body').innerHTML=Modal.buildForm(type,{});
+    el('modal-overlay').classList.add('open');
+    el('modal-save-btn').textContent='Save Entry';
+  },
+
+  openEdit(id) {
+    const entry=Session.entries.find(e=>e.id===id); if(!entry) return;
+    Modal.section=entry.section; Modal.type=entry.entry_type; Modal.editId=id;
+    el('modal-title').textContent='Edit — '+entryTypeLabel(entry.entry_type);
+    el('modal-body').innerHTML=Modal.buildForm(entry.entry_type, entry.entry_data||{});
+    el('modal-overlay').classList.add('open');
+    el('modal-save-btn').textContent='Update Entry';
+  },
+
+  close() { el('modal-overlay').classList.remove('open'); },
+
+  buildForm(type, d) {
+    const prog = PROGRAMS.map(p=>`<option value="${p}"${d.program===p?' selected':''}>${p}</option>`).join('');
+    const ranks = RANKS.map(r=>`<option value="${r}"${d.rank===r?' selected':''}>${r}</option>`).join('');
+
+    const studentFields = `
+      <div class="form-group"><label class="form-label">Student Full Name *</label><input class="form-control" id="f-name" value="${esc(d.student_name||'')}" placeholder="e.g. Mohamad Haitham Fayed"/></div>
+      <div class="row g-2"><div class="col-6"><div class="form-group"><label class="form-label">Student ID *</label><input class="form-control" id="f-id" value="${esc(d.student_id||'')}" placeholder="e.g. E20070306"/></div></div>
+      <div class="col-6"><div class="form-group"><label class="form-label">Program *</label><select class="form-control" id="f-prog"><option value="">Select…</option>${prog}</select></div></div></div>
+      <div class="form-group"><label class="form-label">Thesis Title (English) *</label><textarea class="form-control" id="f-title-en">${esc(d.thesis_title_en||'')}</textarea></div>
+      <div class="form-group"><label class="form-label">Thesis Title (Arabic) *</label>
+        <div class="translate-row">
+          <textarea class="form-control" id="f-title-ar" dir="rtl" placeholder="اكتب أو ترجم تلقائياً">${esc(d.thesis_title_ar||'')}</textarea>
+          <button class="btn-translate" id="btn-tr" onclick="Modal.translate()"><i class="fas fa-language"></i> Translate</button>
+        </div>
+        <div class="form-hint">Click "Translate" to auto-translate English title to Arabic (editable)</div>
+      </div>`;
+
+    const juryMembers = (roles => roles.map((role,i)=>{
+      const j=(d.jury||[])[i]||{};
+      return `<div class="jury-row"><h5>${role}</h5><div class="jury-grid">
+        <div><label class="form-label">Full Name *</label><input class="form-control jury-name" data-i="${i}" value="${esc(j.name||'')}" placeholder="Dr. / Prof. …"/></div>
+        <div><label class="form-label">Rank *</label><select class="form-control jury-rank" data-i="${i}"><option value="">Select…</option>${RANKS.map(r=>`<option${j.rank===r?' selected':''}>${r}</option>`).join('')}</select></div>
+        <div><label class="form-label">Affiliation</label><input class="form-control jury-affil" data-i="${i}" value="${esc(j.affiliation||'')}" placeholder="BAU"/></div>
+      </div></div>`;
+    }).join(''))(['Main Supervisor','Co-Supervisor','External Examiner','Internal Examiner']);
+
+    switch(type){
+      case 'master_award': case 'phd_award':
+        return studentFields;
+
+      case 'master_defense': case 'phd_defense':
+        return studentFields+`<hr style="margin:16px 0;border-color:var(--hairline);"><p class="form-label mb-2" style="font-size:13px;font-weight:700;color:var(--heading);">Proposed Jury</p>`+juryMembers;
+
+      case 'student_other': case 'event':
+        return `<div class="form-group"><label class="form-label">Description *</label><textarea class="form-control" id="f-text" style="min-height:120px;">${esc(d.text||'')}</textarea></div>`;
+
+      case 'course_mod':
+        return `
+          <div class="form-group"><label class="form-label">Old Description *</label><textarea class="form-control" id="f-text-old" style="min-height:90px;" placeholder="Describe the current state of the course (what is being changed)">${esc(d.old_description||d.text||'')}</textarea></div>
+          <div class="form-group"><label class="form-label">New Description *</label><textarea class="form-control" id="f-text-new" style="min-height:90px;" placeholder="Describe the proposed change">${esc(d.new_description||'')}</textarea></div>`;
+
+      case 'conference':  // legacy type — same field names as conf_accepted
+      case 'conf_accepted':
+        return `
+          <div class="form-group"><label class="form-label">Paper Title *</label><textarea class="form-control" id="f-title">${esc(d.title||'')}</textarea></div>
+          <div class="form-group"><label class="form-label">Conference Name * <span class="form-hint d-inline">(include ordinal, e.g. "4th International Conference on…")</span></label><input class="form-control" id="f-conf" value="${esc(d.conference_name||'')}"/></div>
+          <div class="row g-2">
+            <div class="col-6"><div class="form-group"><label class="form-label">Location *</label><input class="form-control" id="f-loc" value="${esc(d.location||'')}" placeholder="Tokyo - Japan"/></div></div>
+            <div class="col-6"><div class="form-group"><label class="form-label">Date *</label><input class="form-control" id="f-cdate" value="${esc(d.date||'')}" placeholder="October 2026"/></div></div>
+          </div>
+          <div class="form-group"><label class="form-label">Author(s) *</label><input class="form-control" id="f-author" value="${esc(d.author||'')}" placeholder="e.g. Youssef Ajra, Ahmad Khalil"/></div>`;
+
+      case 'conf_published':
+        return `
+          <div class="form-group"><label class="form-label">Paper Title *</label><textarea class="form-control" id="f-title">${esc(d.title||'')}</textarea></div>
+          <div class="form-group"><label class="form-label">Conference Name / Proceedings * <span class="form-hint d-inline">(include ordinal)</span></label><input class="form-control" id="f-conf" value="${esc(d.conference_name||'')}"/></div>
+          <div class="row g-2">
+            <div class="col-6"><div class="form-group"><label class="form-label">Location *</label><input class="form-control" id="f-loc" value="${esc(d.location||'')}" placeholder="Tokyo - Japan"/></div></div>
+            <div class="col-6"><div class="form-group"><label class="form-label">Date *</label><input class="form-control" id="f-cdate" value="${esc(d.date||'')}" placeholder="October 2026"/></div></div>
+          </div>
+          <div class="form-group"><label class="form-label">DOI / URL</label><input class="form-control" id="f-doi" value="${esc(d.doi||'')}" placeholder="https://doi.org/…"/></div>
+          <div class="form-group"><label class="form-label">Author(s) *</label><input class="form-control" id="f-author" value="${esc(d.author||'')}" placeholder="e.g. Youssef Ajra, Ahmad Khalil"/></div>`;
+
+      case 'journal_accepted':
+        return `
+          <div class="form-group"><label class="form-label">Paper Title *</label><textarea class="form-control" id="f-title">${esc(d.title||'')}</textarea></div>
+          <div class="form-group"><label class="form-label">Journal Name *</label><input class="form-control" id="f-jname" value="${esc(d.journal_name||'')}"/></div>
+          <div class="form-group"><label class="form-label">Year *</label><input class="form-control" id="f-year" value="${esc(d.year||'')}" placeholder="2026"/></div>
+          <div class="form-group"><label class="form-label">Author(s) *</label><input class="form-control" id="f-author" value="${esc(d.author||'')}" placeholder="e.g. Youssef Ajra, Ahmad Khalil"/></div>`;
+
+      case 'journal': {
+        // Legacy type — old entries stored authors as array; normalize to string for the form
+        const legacyAuthor = Array.isArray(d.authors) ? d.authors.join(', ') : (d.author||'');
+        d = {...d, author: legacyAuthor};
+      } // falls through ↓
+      case 'journal_published':
+        return `
+          <div class="form-group"><label class="form-label">Paper Title *</label><textarea class="form-control" id="f-title">${esc(d.title||'')}</textarea></div>
+          <div class="form-group"><label class="form-label">Journal Name *</label><input class="form-control" id="f-jname" value="${esc(d.journal_name||'')}"/></div>
+          <div class="row g-2">
+            <div class="col-3"><div class="form-group"><label class="form-label">Year *</label><input class="form-control" id="f-year" value="${esc(d.year||'')}"/></div></div>
+            <div class="col-3"><div class="form-group"><label class="form-label">Volume</label><input class="form-control" id="f-vol" value="${esc(d.volume||'')}"/></div></div>
+            <div class="col-3"><div class="form-group"><label class="form-label">Issue</label><input class="form-control" id="f-iss" value="${esc(d.issue||'')}"/></div></div>
+            <div class="col-3"><div class="form-group"><label class="form-label">Pages / Article No.</label><input class="form-control" id="f-pgs" value="${esc(d.pages||'')}"/></div></div>
+          </div>
+          <div class="form-group"><label class="form-label">DOI / URL</label><input class="form-control" id="f-doi" value="${esc(d.doi||'')}" placeholder="https://doi.org/…"/></div>
+          <div class="form-group"><label class="form-label">Author(s) *</label><input class="form-control" id="f-author" value="${esc(d.author||'')}" placeholder="e.g. Youssef Ajra, Ahmad Khalil"/></div>`;
+
+      case 'dept_other': {
+        const bullets=d.bullets||[];
+        const canBehalf = Auth.isDelegate || !!Auth.supervisor?.isAdmin;
+        const behalfHtml = canBehalf ? Modal._behalfDropdown(d) :
+          `<p class="form-hint mb-2">Your name (<strong>${esc(Auth.supervisor?.name)}</strong>) will appear automatically in the report.</p>`;
+        return `${behalfHtml}
+          <div class="form-group"><label class="form-label">Bullet Points *</label>
+            <div id="bullet-list">${bullets.map(b=>`<div class="bullet-item"><input class="form-control" value="${esc(b)}" placeholder="e.g. served as committee member in…"/><button class="btn-rm" onclick="this.parentElement.remove()">✕</button></div>`).join('')}</div>
+            <button class="btn-add-line" onclick="Modal.addBullet()"><i class="fas fa-plus me-1"></i> Add Bullet</button>
+          </div>`;
+      }
+
+      case 'new_issue': {
+        const canBehalf2 = Auth.isDelegate || !!Auth.supervisor?.isAdmin;
+        const behalfHtml2 = canBehalf2 ? Modal._behalfDropdown(d) :
+          `<p class="form-hint mb-2">Your name (<strong>${esc(Auth.supervisor?.name)}</strong>) will appear automatically in the report.</p>`;
+        return `${behalfHtml2}
+          <div class="form-group"><label class="form-label">Description *</label><textarea class="form-control" id="f-text" style="min-height:120px;">${esc(d.text||'')}</textarea></div>`;
+      }
+
+      default: return '<p class="text-muted">Unknown entry type.</p>';
+    }
+  },
+
+  _behalfDropdown(d) {
+    const curId = d.__attributedId || Auth.supervisor?.id || '';
+    const curName = d.__attributedName || Auth.supervisor?.name || '';
+    const myOpt = `<option value="${esc(Auth.supervisor?.id||'')}:${esc(Auth.supervisor?.name||'')}" ${(!d.__attributedId||d.__attributedId===Auth.supervisor?.id)?'selected':''}>— My own entry (${esc(Auth.supervisor?.name)}) —</option>`;
+    const supOpts = (Auth.supervisorList||[]).map(s=>`<option value="${esc(s.supervisor_id)}:${esc(s.name)}" ${d.__attributedId===s.supervisor_id?'selected':''}>${esc(s.name)}${s.program?' ('+esc(s.program)+')':''}</option>`).join('');
+    return `<div class="form-group"><label class="form-label">Add on behalf of</label><select class="form-control" id="f-behalf">${myOpt}${supOpts}</select></div>`;
+  },
+
+  addBullet() {
+    const li=document.createElement('div'); li.className='bullet-item';
+    li.innerHTML=`<input class="form-control" placeholder="e.g. served as committee member in…"/><button class="btn-rm" onclick="this.parentElement.remove()">✕</button>`;
+    el('bullet-list').appendChild(li);
+    li.querySelector('input').focus();
+  },
+
+  async translate() {
+    const enEl=el('f-title-en')||el('f-title');
+    if (!enEl||!enEl.value.trim()){alert('Please enter the English title first.');return;}
+    const btn=el('btn-tr'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
+    const ar=await translateToArabic(enEl.value);
+    btn.disabled=false; btn.innerHTML='<i class="fas fa-language"></i> Translate';
+    if(ar) el('f-title-ar').value=ar;
+    else alert('Translation failed. Please enter Arabic title manually.');
+  },
+
+  getData() {
+    const v=id=>el(id)?.value?.trim()||'';
+    const t=Modal.type;
+    // Read attribution if delegate
+    let meta = {};
+    const behalfSel = el('f-behalf');
+    if (behalfSel && behalfSel.value) {
+      const colonIdx = behalfSel.value.indexOf(':');
+      const attrId = behalfSel.value.substring(0, colonIdx);
+      const attrName = behalfSel.value.substring(colonIdx + 1);
+      if (attrId && attrId !== (Auth.supervisor?.id||'')) {
+        meta = { __attributedId: attrId, __attributedName: attrName };
+      }
+    }
+    if (t==='master_award'||t==='phd_award')
+      return {student_name:v('f-name'),student_id:v('f-id'),program:v('f-prog'),thesis_title_en:v('f-title-en'),thesis_title_ar:v('f-title-ar')};
+    if (t==='master_defense'||t==='phd_defense') {
+      const jury=['Main Supervisor','Co-Supervisor','External Examiner','Internal Examiner'].map((role,i)=>({
+        role,
+        name:document.querySelectorAll('.jury-name')[i]?.value?.trim()||'',
+        rank:document.querySelectorAll('.jury-rank')[i]?.value?.trim()||'',
+        affiliation:document.querySelectorAll('.jury-affil')[i]?.value?.trim()||''
+      }));
+      return {student_name:v('f-name'),student_id:v('f-id'),program:v('f-prog'),thesis_title_en:v('f-title-en'),thesis_title_ar:v('f-title-ar'),jury};
+    }
+    if (t==='conf_accepted')
+      return {title:v('f-title'),conference_name:v('f-conf'),location:v('f-loc'),date:v('f-cdate'),author:v('f-author')};
+    if (t==='conf_published')
+      return {title:v('f-title'),conference_name:v('f-conf'),location:v('f-loc'),date:v('f-cdate'),doi:v('f-doi'),author:v('f-author')};
+    if (t==='journal_accepted')
+      return {title:v('f-title'),journal_name:v('f-jname'),year:v('f-year'),author:v('f-author')};
+    if (t==='journal_published')
+      return {title:v('f-title'),journal_name:v('f-jname'),year:v('f-year'),volume:v('f-vol'),issue:v('f-iss'),pages:v('f-pgs'),doi:v('f-doi'),author:v('f-author')};
+    // legacy
+    if (t==='conference')
+      return {title:v('f-title'),conference_name:v('f-conf'),location:v('f-loc'),date:v('f-cdate'),author:v('f-author')};
+    if (t==='journal')
+      return {title:v('f-title'),journal_name:v('f-jname'),year:v('f-year'),volume:v('f-vol'),issue:v('f-iss'),pages:v('f-pgs'),doi:v('f-doi'),author:v('f-author')};
+    if (t==='course_mod')
+      return {old_description:v('f-text-old'), new_description:v('f-text-new')};
+    if (t==='dept_other') {
+      const bullets=[...document.querySelectorAll('#bullet-list .bullet-item input')].map(i=>i.value.trim()).filter(Boolean);
+      return {...meta, bullets};
+    }
+    if (t==='new_issue') return {...meta, text:v('f-text')};
+    return {text:v('f-text')};
+  },
+
+  validate(data) {
+    const t=Modal.type;
+    if ((t==='master_award'||t==='phd_award'||t==='master_defense'||t==='phd_defense') && (!data.student_name||!data.student_id||!data.program)) return 'Please fill Student Name, ID, and Program.';
+    if ((t==='master_award'||t==='phd_award'||t==='master_defense'||t==='phd_defense') && !data.thesis_title_en) return 'Please enter the thesis title in English.';
+    if ((t==='master_award'||t==='phd_award'||t==='master_defense'||t==='phd_defense') && !data.thesis_title_ar) return 'Please enter the thesis title in Arabic.';
+    if (t==='master_defense'||t==='phd_defense') {
+      const allFilled = (data.jury||[]).every(j=>j.name&&j.rank);
+      if (!allFilled) return 'All four jury members (name and rank) are mandatory.';
+    }
+    if ((t==='conf_accepted'||t==='conf_published') && (!data.title||!data.conference_name)) return 'Please enter the paper title and conference name.';
+    if ((t==='conf_accepted'||t==='conf_published') && (!data.location||!data.date||!data.author)) return 'Please fill Location, Date, and Author(s).';
+    if ((t==='journal_accepted'||t==='journal_published') && (!data.title||!data.journal_name)) return 'Please enter the paper title and journal name.';
+    if ((t==='journal_accepted'||t==='journal_published') && !data.year) return 'Please enter the publication year.';
+    if ((t==='journal_accepted'||t==='journal_published') && !data.author) return 'Please fill Author(s).';
+    // legacy
+    if (t==='conference' && (!data.title||!data.conference_name)) return 'Please enter the paper title and conference name.';
+    if (t==='conference' && (!data.location||!data.date||!data.author)) return 'Please fill Location, Date, and Author(s).';
+    if (t==='journal' && (!data.title||!data.journal_name)) return 'Please enter the paper title and journal name.';
+    if (t==='journal' && !data.year) return 'Please enter the publication year.';
+    if (t==='journal' && !data.author) return 'Please fill Author(s).';
+    if (t==='course_mod' && !data.old_description) return 'Please enter the old description.';
+    if (t==='course_mod' && !data.new_description) return 'Please enter the new description.';
+    if (t==='dept_other' && (!data.bullets||!data.bullets.length)) return 'Please add at least one bullet point.';
+    if ((t==='student_other'||t==='event'||t==='new_issue') && !data.text) return 'Please enter a description.';
+    return null;
+  },
+
+  async submit() {
+    const data=Modal.getData();
+    const err=Modal.validate(data);
+    if (err){alert(err);return;}
+    const btn=el('modal-save-btn'); btn.disabled=true; btn.textContent='Saving…';
+    let r;
+    const attrId = data.__attributedId || null;
+    const attrName = data.__attributedName || null;
+    if (Modal.editId) r=await api('updateMeetingEntry',Auth.token,Modal.editId,data,attrId,attrName);
+    else r=await api('addMeetingEntry',Auth.token,Session.id,Modal.section,Modal.type,data,attrId,attrName);
+    btn.disabled=false; btn.textContent=Modal.editId?'Update Entry':'Save Entry';
+    if (!r.success){alert(r.message||'Error saving entry.');return;}
+    Modal.close();
+    // Refresh entries using the same scope as the initial load
+    const isSuperUser = Auth.isDelegate || !!Auth.supervisor?.isAdmin;
+    const [re, rs] = await Promise.all([
+      isSuperUser ? api('getAllSessionEntries',Auth.token,Session.id) : api('getMySessionEntries',Auth.token,Session.id),
+      isSuperUser ? api('getMeetingSessions',Auth.token) : Promise.resolve(null)
+    ]);
+    if (re.success) Session.entries = re.entries||[];
+    // Sync _lastModified so our own submit doesn't trigger the "new entries" banner on next poll
+    if (rs && rs.success) {
+      const updated = (rs.sessions||[]).find(x=>x.id===Session.id);
+      if (updated) {
+        Session._lastModified = updated.last_modified_at||null;
+        el('sess-info-modified').textContent = 'Last Entry Made: ' + fmtModified(updated.last_modified_at);
+      }
+    }
+    Session.render();
+  }
+};
+
+// ── Export ─────────────────────────────────────────────────────────────────
+const Export = {
+  allSessions:[],
+  currentSessionId:null,
+
+  async open() {
+    const isSuperUser = Auth.isDelegate || !!Auth.supervisor?.isAdmin;
+    if (!isSuperUser) { alert('Only the admin or a meeting delegate can export the report.'); return; }
+    Session.stopPolling();
+    showScreen('export');
+    if (!Dashboard.sessions || !Dashboard.sessions.length) {
+      const r = await api('getMeetingSessions', Auth.token);
+      if (r.success) Dashboard.sessions = r.sessions || [];
+    }
+    Export.allSessions=Dashboard.sessions||[];
+    const defaultId = Session.id || (Export.allSessions[0]?.id ?? null);
+    Export.currentSessionId=defaultId;
+    const sel=el('exp-session');
+    sel.innerHTML=Export.allSessions.map(s=>`<option value="${s.id}"${s.id===defaultId?' selected':''}>${ordinal(s.session_number)} Session — ${s.academic_year}</option>`).join('');
+    if (defaultId) Export.loadSession(defaultId);
+  },
+
+  onSessionChange() {
+    const id=parseInt(el('exp-session').value);
+    Export.currentSessionId=id;
+    Export.loadSession(id);
+  },
+
+  // Date and time of a session in the form's own format
+  _details(s) {
+    return {
+      date: s.meeting_date?String(s.meeting_date).split('T')[0]:'',
+      time: s.meeting_time?String(s.meeting_time).substring(0,5):''
+    };
+  },
+
+  // Show a session's details and remember them, so only a real edit is saved
+  _fill(s) {
+    const d=Export._details(s);
+    el('exp-date').value=d.date;
+    el('exp-time').value=d.time;
+    el('exp-modified').textContent=fmtModified(s.last_modified_at);
+    Export._loaded=d;
+  },
+
+  // The latest copy of a session from the server, also kept in the local list
+  async _fetchLatest(id) {
+    const r=await api('getMeetingSessions',Auth.token);
+    if (!r.success) throw new Error(r.message||'Could not read the latest meeting details.');
+    const fresh=(r.sessions||[]).find(x=>x.id===id);
+    const s=Export.allSessions.find(x=>x.id===id);
+    if (fresh&&s) Object.assign(s,fresh);
+    return fresh;
+  },
+
+  async loadSession(id) {
+    const s=Export.allSessions.find(x=>x.id===id);
+    if (!s) return;
+    Export._fill(s);
+    // Someone else may have changed the date since this list was loaded
+    const inputs=[el('exp-date'),el('exp-time')];
+    inputs.forEach(i=>i.disabled=true);
+    let fresh=null;
+    try { fresh=await Export._fetchLatest(id); } catch {}
+    if (Export.currentSessionId!==id) return; // another session was picked meanwhile
+    if (fresh) Export._fill(fresh);
+    inputs.forEach(i=>i.disabled=false);
+  },
+
+  // Saves only what was edited here; an untouched field keeps the server's value.
+  // Saves run one after another, so an export waits for an edit just made.
+  saveDetails() {
+    const id=Export.currentSessionId||Session.id;
+    const date=el('exp-date').value, time=el('exp-time').value;
+    const was=Export._loaded||{date:'',time:''};
+    const dateEdited=date!==was.date, timeEdited=time!==was.time;
+    const run=async()=>{
+      if (!dateEdited&&!timeEdited) return;
+      const latest=await Export._fetchLatest(id);
+      if (!latest) throw new Error('Could not read the latest meeting details. Please try again.');
+      const now=Export._details(latest);
+      const next={date:dateEdited?date:now.date, time:timeEdited?time:now.time};
+      const r=await api('updateSessionDetails',Auth.token,id,next.date||null,next.time||null);
+      if (!r.success) throw new Error(r.message||'Could not save the meeting date.');
+      const s=Export.allSessions.find(x=>x.id===id);
+      if (s){s.meeting_date=next.date||null;s.meeting_time=next.time||null;}
+      if (Export.currentSessionId!==id) return;
+      // Leave a field alone if it was edited again while this save was running
+      if (el('exp-date').value===date) el('exp-date').value=next.date;
+      if (el('exp-time').value===time) el('exp-time').value=next.time;
+      Export._loaded=next;
+    };
+    const p=(Export._saving||Promise.resolve()).catch(()=>{}).then(run);
+    Export._saving=p;
+    return p;
+  },
+
+  onDetailsChange() {
+    Export.saveDetails().catch(err=>alert(err.message));
+  },
+
+  async getReportData() {
+    const id=Export.currentSessionId||Session.id;
+    await (Export._saving||Promise.resolve()).catch(()=>{});
+    try { await Export.saveDetails(); } catch(err) { return {success:false,message:err.message}; }
+    const r=await api('getReportData',Auth.token,id);
+    // The form shows the same date the report was made with
+    if (r.success&&Export.currentSessionId===id) Export._fill(r.session);
+    return r;
+  },
+
+  // ── Report content builder ──────────────────────────────────────────────
+  buildSections(entries) {
+    const sections={A:[],B:[],C:[]};
+    entries.forEach(e=>{
+      const sec=e.section;
+      if (sections[sec]) sections[sec].push(e);
+    });
+    return sections;
+  },
+
+  entryText(e, num) {
+    const d=e.entry_data||{};
+    const n=e.supervisor_name||'';
+    const label=`${e.section}.${num}. `;
+    switch(e.entry_type){
+      case 'master_award':
+        return {label, lines:[`A master's degree has been awarded to Eng. ${d.student_name||'—'} (ID: ${d.student_id||'—'}) – ECE department – ${d.program||'—'} Program.`,`Thesis Title: ${d.thesis_title_en||'—'}`,d.thesis_title_ar?'Thesis Title in Arabic:':null,d.thesis_title_ar?{arabic:d.thesis_title_ar}:null].filter(Boolean)};
+      case 'phd_award':
+        return {label, lines:[`A PhD degree has been awarded to Eng. ${d.student_name||'—'} (ID: ${d.student_id||'—'}) – ECE department – ${d.program||'—'} Program.`,`Thesis Title: ${d.thesis_title_en||'—'}`,d.thesis_title_ar?'Thesis Title in Arabic:':null,d.thesis_title_ar?{arabic:d.thesis_title_ar}:null].filter(Boolean)};
+      case 'master_defense': case 'phd_defense': {
+        const kind=e.entry_type==='master_defense'?'Master':'PhD';
+        const lines=[`${kind} Defense Committee proposal for Eng. ${d.student_name||'—'} (ID: ${d.student_id||'—'}) – ECE department – ${d.program||'—'} Program.`,`Thesis Title: ${d.thesis_title_en||'—'}`,d.thesis_title_ar?'Thesis Title in Arabic:':null,d.thesis_title_ar?{arabic:d.thesis_title_ar}:null,'Proposed Jury:'].filter(Boolean);
+        (d.jury||[]).forEach(j=>{if(j.name)lines.push(`   ${j.name} (${j.role}) – ${j.rank}${j.affiliation?' - '+j.affiliation:''}`)});
+        return {label, lines};
+      }
+      case 'student_other': case 'event':
+        return {label, lines:[d.text||'—']};
+      case 'course_mod':
+        if (d.old_description||d.new_description) {
+          return {label, lines:[`Course Modification:`, `   Previous: ${d.old_description||'—'}`, `   Proposed: ${d.new_description||'—'}`]};
+        }
+        return {label, lines:[d.text||'—']};
+      case 'conf_accepted': case 'conference': {
+        const caPlural = d.author && (d.author.includes(',') || /\band\b/i.test(d.author)) ? 'authors' : 'author';
+        return {label, lines:[`A conference paper titled "${d.title||'—'}" has been accepted in the ${d.conference_name||'—'}${d.location?', '+d.location:''}${d.date?', '+d.date:''}${d.author?', for the '+caPlural+' '+d.author:''}.`]};
+      }
+      case 'conf_published': {
+        let confPub=`${d.conference_name||'—'}`;
+        if(d.location)confPub+=`, ${d.location}`;
+        if(d.date)confPub+=`, ${d.date}`;
+        if(d.doi)confPub+=`; ${d.doi}`;
+        const confPlural = d.author && (d.author.includes(',') || /\band\b/i.test(d.author)) ? 'authors' : 'author';
+        return {label, lines:[`A Conference paper titled "${d.title||'—'}", has been published in ${confPub}, for the ${confPlural} ${d.author||'—'}.`]};
+      }
+      case 'journal_accepted': {
+        const jaPlural = d.author && (d.author.includes(',') || /\band\b/i.test(d.author)) ? 'authors' : 'author';
+        return {label, lines:[`A journal paper titled "${d.title||'—'}" has been accepted in ${d.journal_name||'—'}${d.year?', '+d.year:''}${d.author?', for the '+jaPlural+' '+d.author:''}.`]};
+      }
+      case 'journal_published': case 'journal': {
+        const auths=d.authors||(d.author?[d.author]:[]);
+        const authStr=auths.length>1?auths.slice(0,-1).join(', ')+', and '+auths[auths.length-1]:auths[0]||d.author||'—';
+        const jPlural = (auths.length>1 || (d.author && (d.author.includes(',') || /\band\b/i.test(d.author)))) ? 'authors' : 'author';
+        let pub=`${d.journal_name||''}`;
+        if(d.year)pub+=` ${d.year}`;
+        if(d.volume)pub+=`, ${d.volume}`;
+        if(d.issue)pub+=`(${d.issue})`;
+        if(d.pages)pub+=`, ${d.pages}`;
+        if(d.doi)pub+=`; ${d.doi}`;
+        return {label, lines:[`A journal paper titled "${d.title||'—'}", has been published in ${pub}, for the ${jPlural} ${authStr}.`]};
+      }
+      case 'dept_other': {
+        const lines=[`${n}:`];
+        (d.bullets||[]).forEach(b=>lines.push(`  • ${b}`));
+        return {label, lines};
+      }
+      case 'new_issue':
+        return {label, lines:[`${n} raised: ${d.text||'—'}`]};
+      default:
+        return {label, lines:[JSON.stringify(d)]};
+    }
+  },
+
+  // ── PDF ─────────────────────────────────────────────────────────────────
+  async generatePDF() {
+    const btn=el('btn-exp-pdf'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Generating…';
+    try {
+      const r=await Export.getReportData();
+      if (!r.success){alert(r.message||'Failed to load report data.');return;}
+      const sess=r.session, entries=r.entries||[];
+
+      // ── Validate date/time ──
+      const missing=[];
+      if (!sess.meeting_date) missing.push('Meeting Date');
+      if (!sess.meeting_time) missing.push('Meeting Time');
+      if (missing.length) {
+        const proceed=confirm(`The following fields are not yet set:\n• ${missing.join('\n• ')}\n\nPlease set them in the export form before generating the report.\n\nPress OK to generate anyway (will show "—"), or Cancel to go back.`);
+        if (!proceed) return;
+      }
+
+      const sections=Export.buildSections(entries);
+      const { jsPDF }=window.jspdf;
+      const doc=new jsPDF({unit:'mm',format:'a4'});
+      const margin=18, pageW=210, cW=pageW-2*margin;
+      const navy=[10,31,68];
+
+      // ── Load logo preserving aspect ratio ──
+      const logoData=await new Promise(res=>{
+        const img=new Image(); img.crossOrigin='anonymous';
+        img.onload=()=>{
+          const c=document.createElement('canvas');
+          c.width=img.naturalWidth; c.height=img.naturalHeight;
+          c.getContext('2d').drawImage(img,0,0);
+          res({dataURL:c.toDataURL('image/png'),w:img.naturalWidth,h:img.naturalHeight});
+        };
+        img.onerror=()=>res(null);
+        img.src='/assets/logo_meeting_report.png';
+      });
+
+      // ── Header ──
+      if (logoData) {
+        const logoH=14, logoW=logoH*(logoData.w/logoData.h);
+        doc.addImage(logoData.dataURL,'PNG',margin,6,logoW,logoH);
+      }
+      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...navy);
+      doc.text('Faculty of Engineering',pageW-margin,10,{align:'right'});
+      doc.setFont('helvetica','normal'); doc.setFontSize(8);
+      doc.text('ECE Department',pageW-margin,14.5,{align:'right'});
+      doc.setDrawColor(...navy); doc.setLineWidth(0.5);
+      doc.line(margin,23,pageW-margin,23);
+
+      doc.setFont('helvetica','bold'); doc.setFontSize(12.5); doc.setTextColor(...navy);
+      doc.text('Electrical & Computer Engineering Department Meeting Agenda',pageW/2,30,{align:'center'});
+      doc.setFontSize(10);
+      const sessLine=`${ordinal(sess.session_number)} Session – Academic Year ${sess.academic_year||'—'}`;
+      doc.text(sessLine,pageW/2,37,{align:'center'});
+      doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(60,60,60);
+      const timeStr = sess.meeting_time ? String(sess.meeting_time).substring(0,5) : null;
+      const dateLine=`To be held on ${meetingDateStr(sess.meeting_date, timeStr)}`;
+      doc.text(dateLine,pageW/2,43.5,{align:'center'});
+      doc.setDrawColor(...navy); doc.line(margin,48,pageW-margin,48);
+
+      let ys=55;
+      const pageH=doc.internal.pageSize.getHeight();
+      const txtX=margin+2, txtW=cW-4, lineH=4.5;
+
+      function addPageIfNeeded(needed){if(ys+needed>pageH-margin){doc.addPage();ys=margin;}}
+
+      function sectionHead(title) {
+        addPageIfNeeded(12);
+        doc.setFillColor(...navy);
+        doc.rect(margin,ys,cW,7,'F');
+        doc.setFont('helvetica','bold'); doc.setFontSize(10.5); doc.setTextColor(255,255,255);
+        doc.text(title,margin+3,ys+5);
+        doc.setTextColor(0,0,0);
+        ys+=12;
+      }
+
+      function renderEntry(sec, num, e) {
+        const info=Export.entryText(e,num);
+        const numStr=`${sec}.${num}. `;
+        // Measure number prefix width at bold 9pt for indentation
+        doc.setFont('helvetica','bold'); doc.setFontSize(9);
+        const numW=doc.getTextWidth(numStr);
+        const indent=txtX+numW, innerW=txtW-numW;
+        // Pre-calculate total height
+        let totalH=0;
+        info.lines.forEach((line,li)=>{
+          if (line&&typeof line==='object'&&line.arabic){totalH+=lineH;}
+          else{
+            if(li===0)doc.setFont('helvetica','bold'); else doc.setFont('helvetica','normal');
+            doc.setFontSize(9);
+            totalH+=doc.splitTextToSize(String(line),innerW).length*lineH;
+          }
+        });
+        addPageIfNeeded(totalH+4);
+        doc.setFontSize(9); doc.setTextColor(30,30,30);
+        info.lines.forEach((line,li)=>{
+          if (line&&typeof line==='object'&&line.arabic){
+            // Browser canvas uses the OS Arabic shaping engine — letters connect correctly
+            const img=arabicTextToImg(line.arabic);
+            if(img){
+              const ih=lineH*1.5;
+              const iw=Math.min(txtW, ih*(img.w/img.h));
+              doc.addImage(img.dataURL,'PNG',txtX+txtW-iw,ys-4,iw,ih);
+            }
+            ys+=lineH;
+          } else if(li===0){
+            // First sentence: BOLD throughout, number prefix at left, content indented
+            doc.setFont('helvetica','bold');
+            doc.text(numStr,txtX,ys);
+            const wrapped=doc.splitTextToSize(String(line),innerW);
+            wrapped.forEach((wLine,wi)=>{
+              const isLast=wi===wrapped.length-1;
+              if(!isLast&&wLine.trim().split(/\s+/).length>1){justifyTextLine(doc,wLine,indent,ys,innerW);}
+              else{doc.text(wLine,indent,ys);}
+              ys+=lineH;
+            });
+          } else {
+            // Subsequent lines: normal weight, aligned to same indent
+            doc.setFont('helvetica','normal');
+            const wrapped=doc.splitTextToSize(String(line),innerW);
+            wrapped.forEach((wLine,wi)=>{
+              const isLast=wi===wrapped.length-1;
+              if(!isLast&&wLine.trim().split(/\s+/).length>1){justifyTextLine(doc,wLine,indent,ys,innerW);}
+              else{doc.text(wLine,indent,ys);}
+              ys+=lineH;
+            });
+          }
+        });
+        ys+=3;
+      }
+
+      const SECTION_TITLES={A:'A.  Student Affairs',B:'B.  Department Affairs',C:'C.  New Issues'};
+      ['A','B','C'].forEach(sec=>{
+        sectionHead(SECTION_TITLES[sec]);
+        const items=sections[sec]||[];
+        if (!items.length){
+          doc.setFont('helvetica','italic'); doc.setFontSize(9); doc.setTextColor(150,150,150);
+          doc.text('No entries for this section.',margin+4,ys); ys+=8;
+        } else {
+          items.forEach((e,i)=>renderEntry(sec,i+1,e));
+        }
+        ys+=4;
+      });
+
+      // Footer
+      const pages=doc.getNumberOfPages();
+      for(let i=1;i<=pages;i++){
+        doc.setPage(i);
+        doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(150,150,150);
+        doc.text(`ECE Department — Beirut Arab University — Page ${i} of ${pages}`,pageW/2,pageH-8,{align:'center'});
+      }
+
+      doc.save(`Meeting-Agenda-Session-${sess.session_number}.pdf`);
+    } finally {
+      btn.disabled=false; btn.innerHTML='<i class="fas fa-file-pdf"></i> Export PDF';
+    }
+  },
+
+  // ── Word ────────────────────────────────────────────────────────────────
+  async generateWord() {
+    const btn=el('btn-exp-word'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Generating…';
+    try {
+      const r=await Export.getReportData();
+      if (!r.success){alert(r.message||'Failed to load report data.');return;}
+      const sess=r.session, entries=r.entries||[];
+
+      // ── Validate date/time ──
+      const missing=[];
+      if (!sess.meeting_date) missing.push('Meeting Date');
+      if (!sess.meeting_time) missing.push('Meeting Time');
+      if (missing.length) {
+        const proceed=confirm(`The following fields are not yet set:\n• ${missing.join('\n• ')}\n\nPlease set them in the export form before generating the report.\n\nPress OK to generate anyway, or Cancel to go back.`);
+        if (!proceed) return;
+      }
+
+      const sections=Export.buildSections(entries);
+      const timeStr = sess.meeting_time ? String(sess.meeting_time).substring(0,5) : null;
+      const D=window.docx;
+
+      // Try docx library first; fall back to Word-compatible HTML
+      if (D && D.Document && D.TableCell) {
+        await Export._generateWordDocx(D, sess, sections, timeStr);
+      } else {
+        Export._generateWordHTML(sess, sections, timeStr);
+      }
+    } catch(err){
+      // If docx fails mid-way, fall back to HTML
+      console.warn('Word docx failed, trying HTML fallback:', err.message);
+      try {
+        const r2=await Export.getReportData();
+        if (r2.success) Export._generateWordHTML(r2.session, Export.buildSections(r2.entries||[]), r2.session.meeting_time?String(r2.session.meeting_time).substring(0,5):null);
+      } catch { alert('Word generation failed: '+err.message); }
+    } finally {
+      btn.disabled=false; btn.innerHTML='<i class="fas fa-file-word"></i> Export Word';
+    }
+  },
+
+  async _generateWordDocx(D, sess, sections, timeStr) {
+    const children=[];
+
+    // ── Load logo via fetch (ArrayBuffer — required by docx ImageRun) ──
+    const LOGO_URL='https://usif-3jra.github.io/epme-study-plan/assets/logo_ECE.png';
+    let logoBlob=null; let logoNW=0, logoNH=0;
+    try {
+      const [,fetchRes]=await Promise.allSettled([
+        // Get natural dimensions from Image element
+        new Promise(res=>{
+          const img=new Image();
+          img.onload=()=>{logoNW=img.naturalWidth;logoNH=img.naturalHeight;res();};
+          img.onerror=()=>res();
+          img.src=LOGO_URL;
+          setTimeout(res,4000);
+        }),
+        // Get binary via fetch (ArrayBuffer — CORS-safe, no canvas taint)
+        fetch(LOGO_URL).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+      ]);
+      if(fetchRes.status==='fulfilled'&&fetchRes.value) logoBlob=fetchRes.value;
+    } catch{}
+
+    // ── Logo + faculty header table — always in document body (not Word Header section) ──
+    const noBorder={style:D.BorderStyle.NONE,size:0,color:'FFFFFF'};
+    // Logo height 55px in docx image units (pixels at 96 DPI ≈ 1.45cm)
+    const logoPx=55, logoW=logoNH>0?Math.round(logoPx*(logoNW/logoNH)):110;
+    const logoCell=new D.TableCell({
+      children:[logoBlob
+        ?new D.Paragraph({children:[new D.ImageRun({data:logoBlob,transformation:{width:logoW,height:logoPx},type:'png'})],spacing:{before:0,after:0}})
+        :new D.Paragraph({children:[new D.TextRun({text:'BAU – ECE',bold:true,size:20,color:'0a1f44'})],spacing:{before:0,after:0}})],
+      width:{size:40,type:D.WidthType.PERCENTAGE},
+      borders:{top:noBorder,bottom:noBorder,left:noBorder,right:noBorder},
+      verticalAlign:D.VerticalAlign.CENTER,
+    });
+    const facCell=new D.TableCell({
+      children:[
+        new D.Paragraph({alignment:D.AlignmentType.RIGHT,children:[new D.TextRun({text:'Faculty of Engineering',bold:true,color:'0a1f44',size:20})],spacing:{before:0,after:60}}),
+        new D.Paragraph({alignment:D.AlignmentType.RIGHT,children:[new D.TextRun({text:'ECE Department',color:'0a1f44',size:18})],spacing:{before:0,after:0}}),
+      ],
+      width:{size:60,type:D.WidthType.PERCENTAGE},
+      borders:{top:noBorder,bottom:noBorder,left:noBorder,right:noBorder},
+      verticalAlign:D.VerticalAlign.CENTER,
+    });
+    children.push(new D.Table({
+      rows:[new D.TableRow({children:[logoCell,facCell]})],
+      width:{size:100,type:D.WidthType.PERCENTAGE},
+      borders:{top:noBorder,bottom:noBorder,left:noBorder,right:noBorder,insideH:noBorder,insideV:noBorder},
+    }));
+    children.push(new D.Paragraph({text:'',spacing:{before:80,after:160}}));
+
+    // ── Title block ──
+    children.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[new D.TextRun({text:'Electrical & Computer Engineering Department Meeting Agenda',bold:true,color:'0a1f44',size:26})],spacing:{after:80}}));
+    children.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[new D.TextRun({text:`${ordinal(sess.session_number)} Session – Academic Year ${sess.academic_year||'—'}`,bold:true,color:'0a1f44',size:22})],spacing:{after:60}}));
+    children.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[new D.TextRun({text:`To be held on ${meetingDateStr(sess.meeting_date, timeStr)}`,color:'444444',size:20})],spacing:{after:0}}));
+    children.push(new D.Paragraph({text:'',border:{bottom:{style:D.BorderStyle.SINGLE,size:6,color:'0a1f44'}},spacing:{before:120,after:200}}));
+
+    // ── Entries — tab-stop hanging indent mirrors PDF layout ──
+    // TAB_POS twips: "A.1.\t" aligns text; continuation lines indent to same column
+    // 0.28" × 1440 = 403 twips — Word dialog: Before text=0, Hanging by 0.28"
+    const TAB_POS = 403;
+    const SECTION_TITLES={A:'A.  Student Affairs',B:'B.  Department Affairs',C:'C.  New Issues'};
+
+    ['A','B','C'].forEach(sec=>{
+      children.push(new D.Paragraph({
+        children:[new D.TextRun({text:SECTION_TITLES[sec],bold:true,color:'FFFFFF',size:22})],
+        shading:{type:D.ShadingType.SOLID,color:'0a1f44'},
+        spacing:{before:240,after:120},
+        indent:{left:100}
+      }));
+      const items=sections[sec]||[];
+      if (!items.length){
+        children.push(new D.Paragraph({children:[new D.TextRun({text:'No entries for this section.',italics:true,color:'999999',size:18})],indent:{left:200}}));
+      } else {
+        items.forEach((e,i)=>{
+          const info=Export.entryText(e,i+1);
+          const isLast=info.lines.length;
+          info.lines.forEach((line,li)=>{
+            if (line&&typeof line==='object'&&line.arabic){
+              children.push(new D.Paragraph({
+                children:[new D.TextRun({text:line.arabic,size:20,color:'333333'})],
+                // In a right-to-left paragraph Word mirrors sides: LEFT is the leading edge, shown on the right
+                alignment:D.AlignmentType.LEFT,
+                bidirectional:true,
+                spacing:{after:60}
+              }));
+            } else if (li===0) {
+              // Number + tab → text; hanging indent brings first-line number to left edge
+              children.push(new D.Paragraph({
+                tabStops:[{type:D.TabStopType.LEFT,position:TAB_POS}],
+                indent:{left:TAB_POS, hanging:TAB_POS},
+                alignment:D.AlignmentType.JUSTIFIED,
+                children:[
+                  new D.TextRun({text:`${sec}.${i+1}.\t`,bold:true,size:18,color:'0a1f44'}),
+                  new D.TextRun({text:String(line),bold:true,size:18,color:'0a1f44'})
+                ],
+                spacing:{after:isLast===1?180:50}
+              }));
+            } else {
+              children.push(new D.Paragraph({
+                indent:{left:TAB_POS},
+                alignment:D.AlignmentType.JUSTIFIED,
+                children:[new D.TextRun({text:String(line),size:18,color:'333333'})],
+                spacing:{after:li===isLast-1?180:50}
+              }));
+            }
+          });
+        });
+      }
+    });
+
+    const doc2=new D.Document({sections:[{properties:{},children}]});
+    const blob=await D.Packer.toBlob(doc2);
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url;
+    a.download=`Meeting-Agenda-Session-${sess.session_number}.docx`; a.click();
+    URL.revokeObjectURL(url);
+  },
+
+  _generateWordHTML(sess, sections, timeStr) {
+    const SECTION_TITLES={A:'A.  Student Affairs',B:'B.  Department Affairs',C:'C.  New Issues'};
+    const dateStr=meetingDateStr(sess.meeting_date, timeStr);
+    // Indent size for hanging indent: 20pt ≈ 0.28" to match docx TAB_POS=403 twips
+    const IND='20pt', NEG='-20pt';
+    let body='';
+    ['A','B','C'].forEach(sec=>{
+      body+=`<div style="background:#0a1f44;color:#fff;padding:5pt 10pt;margin:14pt 0 6pt;font-size:11pt;font-weight:bold;">${SECTION_TITLES[sec]}</div>`;
+      const items=sections[sec]||[];
+      if(!items.length){
+        body+=`<p style="color:#999;font-style:italic;margin-left:${IND};">No entries for this section.</p>`;
+      } else {
+        items.forEach((e,i)=>{
+          const info=Export.entryText(e,i+1);
+          info.lines.forEach((line,li)=>{
+            if(line&&typeof line==='object'&&line.arabic){
+              body+=`<p style="direction:rtl;text-align:right;margin:2pt 0 2pt ${IND};">${esc(line.arabic)}</p>`;
+            } else if(li===0){
+              // Hanging indent: number sticks to left, text wraps at IND
+              body+=`<p style="margin:3pt 0 6pt 0;padding-left:${IND};text-indent:${NEG};text-align:justify;font-weight:bold;color:#0a1f44;">${esc(`${sec}.${i+1}.  ${String(line)}`)}</p>`;
+            } else {
+              body+=`<p style="margin:2pt 0 3pt ${IND};text-align:justify;color:#1e1e1e;">${esc(String(line))}</p>`;
+            }
+          });
+        });
+      }
+    });
+    const css=`@page{margin:2.5cm;}body{font-family:Calibri,Arial,sans-serif;font-size:10pt;color:#1e1e1e;line-height:1.4;}h1{font-size:13pt;color:#0a1f44;text-align:center;margin:0 0 4pt;}h2{font-size:11pt;color:#0a1f44;text-align:center;margin:2pt 0;}.sub{text-align:center;color:#555;font-size:10pt;margin-bottom:10pt;}hr{border:none;border-top:2px solid #0a1f44;margin:10pt 0;}p{margin:3pt 0;}`;
+    const html=`<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Meeting Agenda</title><style>${css}</style></head><body>`
+      +`<table width="100%" cellspacing="0" cellpadding="0" style="border:none;margin-bottom:6pt;"><tr><td width="40%" style="border:none;vertical-align:middle;font-size:11pt;font-weight:bold;color:#0a1f44;">BAU – Faculty of Engineering</td><td width="60%" align="right" style="border:none;vertical-align:middle;font-size:9pt;color:#0a1f44;"><b>Faculty of Engineering</b><br>ECE Department</td></tr></table><hr/>`
+      +`<h1>Electrical &amp; Computer Engineering Department Meeting Agenda</h1>`
+      +`<h2>${ordinal(sess.session_number)} Session – Academic Year ${esc(sess.academic_year||'—')}</h2>`
+      +`<p class="sub">To be held on ${esc(dateStr)}</p><hr/>${body}</body></html>`;
+    const blob=new Blob(['﻿',html],{type:'application/msword;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url;
+    a.download=`Meeting-Agenda-Session-${sess.session_number}.doc`; a.click();
+    URL.revokeObjectURL(url);
+  }
+};
+
+// Auto-load dashboard if already logged in
+window.addEventListener('DOMContentLoaded',async ()=>{
+  if (Auth.token && Auth.supervisor) {
+    el('dash-sup-name').textContent=Auth.supervisor.name||'';
+    await loadDelegateInfo();
+    showScreen('dash');
+    Dashboard.load();
+  }
+});
+</script>
+</body>
+</html>
