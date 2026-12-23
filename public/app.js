@@ -69,7 +69,7 @@ const Auth = {
 
     const btn = document.getElementById('btn-login');
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Signing in…';
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" style="width:1rem;height:1rem;border-width:.15em;vertical-align:-.125em;"></span>Signing in…';
 
     try {
       const res = await gsr('loginSupervisor', id, pwd);
@@ -214,16 +214,12 @@ const InactivityTimer = {
 
 const App = {
   _applyAdminMode(isAdmin) {
-    const publishBtn = document.getElementById('btn-publish-settings');
-    if (publishBtn)  publishBtn.classList.toggle('d-none', !isAdmin);
-    const distBtn = document.getElementById('btn-export-distribution');
-    if (distBtn && isAdmin) distBtn.classList.remove('d-none');
     const manageBtn  = document.getElementById('btn-manage-users');
     if (manageBtn)   manageBtn.classList.toggle('d-none', !isAdmin);
-    const inboxBtn   = document.getElementById('btn-view-feedback');
-    if (inboxBtn)    inboxBtn.classList.toggle('d-none', !isAdmin);
     const progSel    = document.getElementById('res-filter-program');
     if (progSel)     progSel.classList.toggle('d-none', !isAdmin);
+    const distBtn    = document.getElementById('btn-export-distribution');
+    if (distBtn)     distBtn.classList.toggle('d-none', !isAdmin);
 
 
     if (!isAdmin) {
@@ -382,15 +378,28 @@ const Reg = {
     if (el) el.value = this._currentSemester();
   },
 
+  // The academic year runs September to August, matching _currentSemester():
+  // from September the year rolls over, so Sept 2026 is 2026-2027.
+  _currentAcademicYear() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const start = (d.getMonth() + 1) >= 9 ? y : y - 1;
+    return `${start}-${start + 1}`;
+  },
+
   _buildYears() {
     const sel = document.getElementById('f-year');
     sel.innerHTML = '';
+    const current = this._currentAcademicYear();
     const START = 2025;
-    for (let i = 0; i < 10; i++) {
-      const y1 = START + i, y2 = y1 + 1;
-      const val = `${y1}-${y2}`;
-      sel.innerHTML += `<option value="${val}">${val}</option>`;
+    const currentStart = parseInt(current.split('-')[0], 10);
+    // Always include the current year even if the window has moved past START+9
+    const last = Math.max(START + 9, currentStart + 4);
+    for (let y1 = START; y1 <= last; y1++) {
+      const val = `${y1}-${y1 + 1}`;
+      sel.innerHTML += `<option value="${val}"${val === current ? ' selected' : ''}>${val}</option>`;
     }
+    sel.value = current;
   },
 
   async _loadMasterData() {
@@ -539,7 +548,7 @@ const Reg = {
       for (const s of students) {
         const idKey   = s.id.toLowerCase();
         const nameKey = s.name.toLowerCase().trim();
-        if (formIdSet.has(idKey))     throw new Error(`Student ID "${s.id}" is entered more than once in this form.`);
+        if (formIdSet.has(idKey))   throw new Error(`Student ID "${s.id}" is entered more than once in this form.`);
         if (formNameSet.has(nameKey)) throw new Error(`Student name "${s.name}" is entered more than once in this form.`);
         formIdSet.add(idKey);
         formNameSet.add(nameKey);
@@ -620,6 +629,7 @@ const Reg = {
         </tr>`;
       }).join('');
     } catch (e) { console.warn('loadProjects', e); }
+    App.loadKPIs().catch(() => {});
   },
 
   editProject(id) {
@@ -639,6 +649,8 @@ const Reg = {
     [...years].sort().forEach(v => {
       yearSel.innerHTML += `<option value="${v}"${v === p.Year ? ' selected' : ''}>${v}</option>`;
     });
+    this._renderEditSupRows(p);
+
     const container = document.getElementById('edit-student-rows');
     container.innerHTML = '';
     this._studentsCache
@@ -656,7 +668,7 @@ const Reg = {
         <input type="text" class="form-control form-control-sm edit-stu-name" placeholder="Full Name *" value="${escHtml(s.StudentName || '')}" maxlength="100" required/>
       </div>
       <div class="col-md-3">
-        <input type="text" class="form-control form-control-sm edit-stu-id" placeholder="Student ID *" value="${escHtml(s.StudentID || '')}"${isExisting ? ' readonly style="background:#f8fafc;color:#64748b;"' : ' maxlength="9" pattern="20[0-9]{7}" title="9 digits starting with 20"'} required/>
+        <input type="text" class="form-control form-control-sm edit-stu-id" placeholder="Student ID *" value="${escHtml(s.StudentID || '')}"${isExisting ? ' readonly style="background:var(--surface-2);color:var(--text-3);"' : ' maxlength="9" pattern="20[0-9]{7}" title="9 digits starting with 20"'} required/>
       </div>
       <div class="col-md-4">
         <input type="email" class="form-control form-control-sm edit-stu-email" placeholder="Email" value="${escHtml(s.Email || '')}" maxlength="100"/>
@@ -672,6 +684,55 @@ const Reg = {
   addEditStudentRow() {
     document.getElementById('edit-student-rows')
       .appendChild(this._renderEditStudentRow({ StudentID: '', StudentName: '', Email: '' }, false));
+  },
+
+  // The first row is the main supervisor. Only the admin may change it;
+  // everyone on the project may add or remove the co-supervisors below it.
+  _renderEditSupRows(p) {
+    const box = document.getElementById('edit-sup-rows');
+    const note = document.getElementById('edit-sup-note');
+    box.innerHTML = '';
+    const ids = String(p.Supervisors || '').split(',').map(x => x.trim()).filter(Boolean);
+    const isAdmin = !!(Auth.supervisor && Auth.supervisor.isAdmin);
+    this._editPrimary = ids[0] || '';
+    ids.forEach((id, i) => box.appendChild(this._renderEditSupRow(id, i === 0, isAdmin)));
+    if (!ids.length) box.appendChild(this._renderEditSupRow('', true, isAdmin));
+    note.textContent = isAdmin
+      ? 'As admin you can change every supervisor, including the main one.'
+      : 'You can add or remove co-supervisors. Only the admin can change the main supervisor.';
+  },
+
+  _renderEditSupRow(supId, isPrimary, isAdmin) {
+    const row = document.createElement('div');
+    row.className = 'row g-2 mb-2 align-items-center edit-sup-row';
+    const locked = isPrimary && !isAdmin;
+    const list = (this.allSupervisors || []);
+    const opts = ['<option value="">Select supervisor…</option>'].concat(
+      list.map(s => `<option value="${escHtml(s.id)}"${s.id === supId ? ' selected' : ''}>`
+        + `${escHtml(s.name)}${s.program ? ' — ' + escHtml(s.program) : ''}</option>`)).join('');
+    row.innerHTML = `
+      <div class="col-md-3">
+        <span class="badge ${isPrimary ? 'bg-primary' : 'bg-secondary'}">
+          ${isPrimary ? 'Main supervisor' : 'Co-supervisor'}</span>
+      </div>
+      <div class="col-md-7">
+        <select class="form-select form-select-sm edit-sup-select"${locked ? ' disabled' : ''}>${opts}</select>
+      </div>
+      <div class="col-auto">
+        ${isPrimary
+          ? ''
+          : `<button type="button" class="btn btn-outline-danger btn-sm py-0 px-1"
+               onclick="this.closest(\'.edit-sup-row\').remove()" title="Remove co-supervisor">
+               <i class="fas fa-trash"></i></button>`}
+      </div>`;
+    if (locked) row.dataset.locked = '1';
+    return row;
+  },
+
+  addEditSupRow() {
+    const isAdmin = !!(Auth.supervisor && Auth.supervisor.isAdmin);
+    document.getElementById('edit-sup-rows')
+      .appendChild(this._renderEditSupRow('', false, isAdmin));
   },
 
   async saveEditProject() {
@@ -697,12 +758,29 @@ const Reg = {
 
     Spinner.show();
     try {
+    // Supervisors: a disabled select still reports its value, so the locked
+    // main supervisor is included and stays first.
+    const supervisors = [];
+    document.querySelectorAll('#edit-sup-rows .edit-sup-row').forEach(row => {
+      const v = row.querySelector('.edit-sup-select').value;
+      if (v) supervisors.push(v);
+    });
+    if (!supervisors.length) {
+      errEl.textContent = 'A project needs at least one supervisor.';
+      errEl.classList.remove('d-none'); return;
+    }
+    if (new Set(supervisors).size !== supervisors.length) {
+      errEl.textContent = 'The same supervisor is listed more than once.';
+      errEl.classList.remove('d-none'); return;
+    }
+
       const res = await gsrAuth('updateProject', id, {
         title,
         type:                 document.getElementById('edit-type').value,
         semester:             document.getElementById('edit-semester').value,
         year:                 document.getElementById('edit-year').value,
         disableNotifications: !document.getElementById('edit-enableNotif').checked,
+        supervisors,
         students,
       });
       if (!res.success) { errEl.textContent = res.message; errEl.classList.remove('d-none'); return; }
@@ -735,14 +813,17 @@ const Reg = {
     const program  = document.getElementById('ms-program').value;
     const email    = document.getElementById('ms-email').value.trim();
     const password = document.getElementById('ms-password').value.trim();
+    const campusEl = document.getElementById('ms-campus');
+    const campus   = campusEl ? campusEl.value : '';
     if (!name || !program) { Toast.show('Name and program are required.', 'warning'); return; }
     Spinner.show();
     try {
-      const res = await gsrAuth('addSupervisorToSystem', name, program, email, password || 'fyp2025');
+      const res = await gsrAuth('addSupervisorToSystem', name, program, email, password || 'fyp2025', campus);
       if (!res.success) throw new Error(res.message);
       Toast.show(`Supervisor added. Password: ${password || 'fyp2025'}`);
       await this._loadMasterData();
       document.getElementById('ms-password').value = '';
+      if (campusEl) campusEl.value = '';
       bootstrap.Modal.getInstance(document.getElementById('modalAddSupervisor')).hide();
     } catch (e) { Toast.show(e.message, 'error'); }
     finally { Spinner.hide(); }
@@ -767,19 +848,20 @@ const Tasks = {
     const { twTasks = [], examTasks = [], week14Label = '', semEndLabel = '' } = this._data || {};
     const total = twTasks.length + examTasks.length;
 
+    // Tab icon: green check when clear, amber exclamation when pending
     const tabIcon = document.getElementById('tasks-tab-icon');
     if (tabIcon) {
       if (total === 0) {
         tabIcon.className = 'fas fa-check-circle me-2';
-        tabIcon.style.color = '#22c55e';
+        tabIcon.style.color = 'var(--ok)';
       } else {
         tabIcon.className = 'fas fa-exclamation-circle me-2';
-        tabIcon.style.color = '#f59e0b';
+        tabIcon.style.color = 'var(--warn)';
       }
     }
 
-    const allGoodEl = document.getElementById('tasks-all-good');
-    const pendingEl = document.getElementById('tasks-pending-list');
+    const allGoodEl   = document.getElementById('tasks-all-good');
+    const pendingEl   = document.getElementById('tasks-pending-list');
     if (!allGoodEl || !pendingEl) return;
 
     if (total === 0) {
@@ -806,26 +888,26 @@ const Tasks = {
       const dl      = daysLeft(week14Label);
       const dlHtml  = dl !== null
         ? dl <= 0
-          ? `<span class="badge bg-danger ms-2" style="font-size:10px;">Deadline passed</span>`
-          : `<span class="badge bg-secondary ms-2" style="font-size:10px;">Week 14: ${fmtDate(week14Label)} (${dl}d left)</span>`
+          ? `<span class="badge bg-danger ms-2" style="font-size:12px;">Deadline passed</span>`
+          : `<span class="badge bg-secondary ms-2" style="font-size:12px;">Week 14: ${fmtDate(week14Label)} (${dl}d left)</span>`
         : '';
-      html += `<div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;padding:8px 20px 6px;background:#f9fafb;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;gap:6px;">
+      html += `<div style="font-size:12px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;padding:8px 20px 6px;background:var(--surface-2);border-bottom:1px solid var(--hairline-2);display:flex;align-items:center;gap:6px;">
         <i class="fas fa-users-cog text-warning"></i>Teamwork Grading${dlHtml}</div>`;
       twTasks.forEach(t => {
         const isProg = t.status === 'in_progress';
         const pct    = t.total > 0 ? Math.round((t.graded / t.total) * 100) : 0;
         const statusBadge = isProg
-          ? `<span class="badge ms-2" style="background:#fef3c7;color:#92400e;font-size:11px;">In Progress</span>`
-          : `<span class="badge bg-danger ms-2" style="font-size:11px;">Not Started</span>`;
+          ? `<span class="badge ms-2" style="background:var(--warn-bg);color:var(--warn-strong);font-size:12px;">In Progress</span>`
+          : `<span class="badge bg-danger ms-2" style="font-size:12px;">Not Started</span>`;
         const detail = isProg
           ? `<span class="text-muted" style="font-size:12px;">${t.graded} of ${t.total} grade entries filled</span>
-             <div class="progress mt-1" style="height:4px;max-width:220px;border-radius:4px;background:#e5e7eb;">
-               <div class="progress-bar" style="width:${pct}%;background:#f59e0b;"></div></div>`
+             <div class="progress mt-1" style="height:4px;max-width:220px;border-radius:4px;background:var(--hairline);">
+               <div class="progress-bar" style="width:${pct}%;background:var(--warn-fill);"></div></div>`
           : `<span class="text-muted" style="font-size:12px;">No grades entered yet</span>`;
-        html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid #f3f4f6;gap:12px;">
+        html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--hairline-2);gap:12px;">
           <div style="flex:1;min-width:0;">
             <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-              <span class="badge ${t.type === 'FYP2' ? 'bg-info' : 'bg-primary'}" style="font-size:10px;">${escHtml(t.type)}</span>
+              <span class="badge ${t.type === 'FYP2' ? 'bg-info' : 'bg-primary'}" style="font-size:12px;">${escHtml(t.type)}</span>
               <strong style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px;display:inline-block;" title="${escHtml(t.title)}">${escHtml(t.title)}</strong>
               ${statusBadge}
             </div>
@@ -842,23 +924,23 @@ const Tasks = {
       const dl      = daysLeft(semEndLabel);
       const dlHtml  = dl !== null
         ? dl <= 0
-          ? `<span class="badge bg-danger ms-2" style="font-size:10px;">Deadline passed</span>`
-          : `<span class="badge bg-secondary ms-2" style="font-size:10px;">Pres. deadline: ${fmtDate(semEndLabel)} (${dl}d left)</span>`
+          ? `<span class="badge bg-danger ms-2" style="font-size:12px;">Deadline passed</span>`
+          : `<span class="badge bg-secondary ms-2" style="font-size:12px;">Pres. deadline: ${fmtDate(semEndLabel)} (${dl}d left)</span>`
         : '';
-      html += `<div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;padding:8px 20px 6px;background:#f9fafb;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;gap:6px;">
+      html += `<div style="font-size:12px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;padding:8px 20px 6px;background:var(--surface-2);border-bottom:1px solid var(--hairline-2);display:flex;align-items:center;gap:6px;">
         <i class="fas fa-user-tie text-warning"></i>Examiner Grading${dlHtml}</div>`;
       examTasks.forEach(t => {
         const missingStr  = t.missing.join(' &amp; ');
         const statusBadge = t.status === 'ReportSubmitted'
-          ? `<span class="badge ms-2" style="background:#fef3c7;color:#92400e;font-size:11px;">Report Done — Pres. Pending</span>`
-          : `<span class="badge bg-danger ms-2" style="font-size:11px;">Not Started</span>`;
+          ? `<span class="badge ms-2" style="background:var(--warn-bg);color:var(--warn-strong);font-size:12px;">Report Done — Pres. Pending</span>`
+          : `<span class="badge bg-danger ms-2" style="font-size:12px;">Not Started</span>`;
         const reportBtn   = t.reportLink
           ? `<a class="btn btn-sm btn-outline-secondary flex-shrink-0" href="${escHtml(t.reportLink)}" target="_blank" rel="noopener" title="Open project report"><i class="fas fa-file-pdf me-1"></i>Report</a>`
           : '';
-        html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid #f3f4f6;gap:12px;">
+        html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--hairline-2);gap:12px;">
           <div style="flex:1;min-width:0;">
             <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-              <span class="badge bg-secondary" style="font-size:10px;">${escHtml(t.examinerType)}</span>
+              <span class="badge bg-secondary" style="font-size:12px;">${escHtml(t.examinerType)}</span>
               <strong style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px;display:inline-block;" title="${escHtml(t.projectTitle)}">${escHtml(t.projectTitle)}</strong>
               ${statusBadge}
             </div>
@@ -903,6 +985,8 @@ const TW = {
   individualRubric: [],
   supervisorProjects: [],
   qrInstance:       null,
+  _week14Date:      '',
+  _twLocked:        false,
 
   async init() {
     try {
@@ -914,6 +998,14 @@ const TW = {
       document.getElementById('cfg-sup-weight').value    = cfg.supervisor_weight   || 80;
       const semEndEl = document.getElementById('cfg-semester-end');
       if (semEndEl) semEndEl.value = cfg.semester_end_date || '';
+      const w14El = document.getElementById('cfg-week14-date');
+      if (w14El) w14El.value = cfg.week14_date || '';
+      this._week14Date = cfg.week14_date || '';
+      this._twLocked = cfg.tw_locked === 'true';
+      const lockToggle = document.getElementById('cfg-tw-locked');
+      const lockBadge  = document.getElementById('tw-lock-badge');
+      if (lockToggle) lockToggle.checked = this._twLocked;
+      if (lockBadge) { lockBadge.textContent = this._twLocked ? 'Locked' : 'Unlocked'; lockBadge.className = `badge ${this._twLocked ? 'bg-danger' : 'bg-success'}`; }
 
       this._refreshMainWeightTotal();
       ['cfg-tw-weight', 'cfg-report-weight', 'cfg-pres-weight'].forEach(id => {
@@ -1110,7 +1202,7 @@ const TW = {
       this.qrInstance = null;
       this.qrInstance = new QRCode(container, {
         text: url, width: 220, height: 220,
-        colorDark: '#1e3a5f', colorLight: '#ffffff',
+        colorDark: '#0a2342', colorLight: '#ffffff',
         correctLevel: QRCode.CorrectLevel.H,
       });
     } catch (e) { Toast.show('Error generating QR: ' + e, 'error'); }
@@ -1197,7 +1289,18 @@ const TW = {
     const project = this.supervisorProjects.find(p => p.ProjectID === pid);
     if (!project) return;
 
-    this._renderIndividualMatrix(project.studentList || []);
+    const dateLocked = this._week14Date && new Date() > (() => { const d = new Date(this._week14Date); d.setHours(23,59,59,999); return d; })();
+    const isLocked = this._twLocked || dateLocked;
+
+    const lockNotice = document.getElementById('tw-locked-notice');
+    if (lockNotice) lockNotice.classList.toggle('d-none', !isLocked);
+
+    const saveBtn   = document.getElementById('btn-tw-save-draft');
+    const submitBtn = document.getElementById('btn-tw-submit');
+    if (saveBtn)   saveBtn.classList.toggle('d-none', isLocked);
+    if (submitBtn) submitBtn.disabled = isLocked;
+
+    this._renderIndividualMatrix(project.studentList || [], isLocked);
     area.classList.remove('d-none');
     await this.loadSavedGrades(pid);
   },
@@ -1221,16 +1324,25 @@ const TW = {
   _twLegend() {
     return `<div class="grade-scale-legend mb-3">
       <span class="gs-label">Scale:</span>
-      <span class="gs-badge gs-unsat">Unsatisfactory 55–65</span>
-      <span class="gs-badge gs-dev">Developing 66–75</span>
-      <span class="gs-badge gs-meets">Meets Expectations 76–85</span>
-      <span class="gs-badge gs-exceeds">Exceeds Expectations 86–95</span>
+      <span class="gs-badge gs-unsat">Beginning 45–59</span>
+      <span class="gs-badge gs-dev">Developing 60–75</span>
+      <span class="gs-badge gs-meets">Accomplished 76–89</span>
+      <span class="gs-badge gs-exceeds">Exemplary 90–100</span>
     </div>`;
   },
 
-  _renderIndividualMatrix(students) {
+  _renderIndividualMatrix(students, isLocked = false) {
     const c = document.getElementById('indGradeMatrix');
     if (!students.length) { c.innerHTML = '<p class="text-muted">No students in this project.</p>'; return; }
+
+    const w14Str = this._week14Date
+      ? new Date(this._week14Date).toLocaleDateString('en-GB', { year:'numeric', month:'long', day:'numeric' })
+      : '';
+    const deadlineBanner = (!isLocked && w14Str)
+      ? `<div style="background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:var(--warn-strong);">
+           <i class="fas fa-clock me-1"></i><strong>Note:</strong> You can edit teamwork grades until <strong>${w14Str}</strong>. After this date the system will automatically finalize all grades and editing will be disabled.
+         </div>`
+      : '';
 
     const headerCells = students.map(s =>
       `<th>${s.StudentName}<br/><small class="fw-normal opacity-75">${s.StudentID}</small></th>`
@@ -1239,13 +1351,15 @@ const TW = {
       const cells = students.map(s =>
         `<td><input type="number" class="ind-grade"
               data-criterion="${r.criterion}" data-student="${s.StudentID}"
-              min="0" max="${r.maxGrade}" step="0.5" placeholder="0–${r.maxGrade}"/>
+              min="0" max="${r.maxGrade}" step="0.5" placeholder="0–${r.maxGrade}"
+              ${isLocked ? 'disabled' : ''}/>
           <small class="graded-by-label d-block text-muted"></small></td>`
       ).join('');
       return `<tr><td>${r.criterion} <small class="text-muted">(Max: ${r.maxGrade})</small></td>${cells}</tr>`;
     }).join('');
 
     c.innerHTML = `
+      ${deadlineBanner}
       ${this._twLegend()}
       <table class="matrix-table">
         <thead><tr><th>Criterion</th>${headerCells}</tr></thead>
@@ -1279,6 +1393,16 @@ const TW = {
     const pid = document.getElementById('tw-project-sel').value;
     if (!pid) { Toast.show('Select a project first.', 'warning'); return; }
 
+    // Auto-correct grades outside allowed range before submitting
+    [...document.querySelectorAll('.ind-grade')].forEach(inp => {
+      if (inp.disabled || inp.value === '') return;
+      const v = parseFloat(inp.value), m = parseFloat(inp.max);
+      if (isNaN(v)) return;
+      if (v < m * 0.45) inp.value = m * 0.45;
+      else if (v > m) inp.value = m;
+      inp.style.outline = '';
+    });
+
     const confirmed = await new Promise(resolve => {
       const modal = document.getElementById('modalConfirmTWSubmit');
       if (!modal) { resolve(true); return; }
@@ -1290,15 +1414,6 @@ const TW = {
       bootstrap.Modal.getOrCreateInstance(modal).show();
     });
     if (!confirmed) return;
-
-    // Auto-correct grades outside allowed range before submitting
-    [...document.querySelectorAll('.ind-grade')].forEach(inp => {
-      if (inp.value === '') return;
-      const v = parseFloat(inp.value), m = parseFloat(inp.max);
-      if (isNaN(v)) return;
-      if (v < m * 0.45) inp.value = m * 0.45;
-      else if (v > m) inp.value = m;
-    });
 
     const indGrades = [...document.querySelectorAll('.ind-grade')].map(inp => ({
       criterion: inp.dataset.criterion, studentId: inp.dataset.student, grade: parseFloat(inp.value) || 0,
@@ -1312,6 +1427,59 @@ const TW = {
       await this.loadSavedGrades(pid);
     } catch (e) { Toast.show(e.message || e, 'error'); }
     finally { Spinner.hide(); }
+  },
+
+  async saveWeek14Date() {
+    if (!Auth.supervisor || !Auth.supervisor.isAdmin) { Toast.show('Only admins can set the Week 14 date.', 'warning'); return; }
+    const date = document.getElementById('cfg-week14-date').value;
+    Spinner.show();
+    try {
+      const res = await gsrAuth('saveWeek14Date', date);
+      if (!res.success) throw new Error(res.message);
+      this._week14Date = date;
+      Toast.show('Week 14 lock date saved.');
+    } catch (e) { Toast.show(e.message || e, 'error'); }
+    finally { Spinner.hide(); }
+  },
+
+  async setLock(locked) {
+    if (!Auth.supervisor || !Auth.supervisor.isAdmin) { Toast.show('Only admins can lock/unlock TW grading.', 'warning'); return; }
+    try {
+      const res = await gsrAuth('setTWLock', locked);
+      if (!res.success) throw new Error(res.message);
+      this._twLocked = locked;
+      const badge = document.getElementById('tw-lock-badge');
+      if (badge) { badge.textContent = locked ? 'Locked' : 'Unlocked'; badge.className = `badge ${locked ? 'bg-danger' : 'bg-success'}`; }
+      Toast.show(`Teamwork grading ${locked ? 'locked' : 'unlocked'}.`, locked ? 'warning' : 'success');
+    } catch (e) {
+      Toast.show(e.message || e, 'error');
+      const toggle = document.getElementById('cfg-tw-locked');
+      if (toggle) toggle.checked = this._twLocked;
+    }
+  },
+
+  async saveDraft() {
+    const pid = document.getElementById('tw-project-sel').value;
+    if (!pid) { Toast.show('Select a project first.', 'warning'); return; }
+
+    const indGrades = [...document.querySelectorAll('.ind-grade')]
+      .filter(inp => inp.value !== '' && !isNaN(parseFloat(inp.value)))
+      .map(inp => ({ criterion: inp.dataset.criterion, studentId: inp.dataset.student, grade: parseFloat(inp.value) }));
+
+    if (!indGrades.length) { Toast.show('No grades entered to save.', 'warning'); return; }
+
+    const btn = document.getElementById('btn-tw-save-draft');
+    const label = '<i class="fas fa-save me-2"></i>Save Grades';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width:1rem;height:1rem;border-width:.15em;vertical-align:-.125em;"></span>'; }
+    try {
+      const res = await gsrAuth('saveTeamworkDraft', pid, indGrades);
+      if (!res.success) throw new Error(res.message);
+      Toast.show('Grades saved. You can return and edit them until the grading period closes.');
+      await this.loadSavedGrades(pid);
+    } catch (e) { Toast.show(e.message || e, 'error'); }
+    finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = label; }
+    }
   },
 
   _renderTWRubric(containerId, criteria) {
@@ -1502,6 +1670,7 @@ const Ex = {
     const row    = progSel.closest('.ex-row');
     const supSel = row.querySelector('.ex-int-sup');
 
+    // Block the logged-in supervisor AND all co-supervisors of the selected project
     const selfId     = Auth.supervisor && Auth.supervisor.id;
     const pid        = document.getElementById('ex-project-sel').value;
     const project    = this.allProjects.find(p => p.ProjectID === pid);
@@ -1511,7 +1680,7 @@ const Ex = {
     const blocked = new Set([selfId, ...projSupIds].filter(Boolean));
 
     const sups = this.allSupsCache.filter(s => s.program === progSel.value && !blocked.has(s.id));
-    supSel.innerHTML = '<option value="">Select examiner…</option>' +
+    supSel.innerHTML = '<option value="">Select supervisor…</option>' +
       sups.map(s => `<option value="${s.id}" data-email="${s.email}" data-name="${s.name}">${s.name}</option>`).join('');
   },
 
@@ -1548,7 +1717,7 @@ const Ex = {
     const examiners = this._gatherExaminers();
     if (!examiners.length) { Toast.show('Add at least one complete examiner row.', 'warning'); return; }
 
-    // Block all supervisors of this project (self + co-supervisors)
+    // Block all supervisors of this project (self + co-supervisors) from being assigned as examiners
     const project    = this.allProjects.find(p => p.ProjectID === pid);
     const projSupIds = project
       ? (project.Supervisors || '').split(',').map(x => x.trim()).filter(Boolean)
@@ -1558,13 +1727,13 @@ const Ex = {
         .filter(s => projSupIds.includes(s.id) || (Auth.supervisor && s.id === Auth.supervisor.id))
         .map(s => [s.email.toLowerCase(), s.name])
     );
-    const blockedSup = examiners.find(e => projSupEmails.has(e.email.toLowerCase()));
-    if (blockedSup) {
-      const isSelf = Auth.supervisor && blockedSup.email.toLowerCase() === Auth.supervisor.email.toLowerCase();
+    const blocked = examiners.find(e => projSupEmails.has(e.email.toLowerCase()));
+    if (blocked) {
+      const isSelf = Auth.supervisor && blocked.email.toLowerCase() === Auth.supervisor.email.toLowerCase();
       Toast.show(
         isSelf
           ? 'You cannot assign yourself as an examiner.'
-          : `"${projSupEmails.get(blockedSup.email.toLowerCase())}" is already a supervisor of this project and cannot be assigned as an examiner.`,
+          : `"${projSupEmails.get(blocked.email.toLowerCase())}" is already a supervisor of this project and cannot be assigned as an examiner.`,
         'error'
       );
       return;
@@ -1597,10 +1766,11 @@ const Ex = {
         Toast.show(`Already assigned & emailed — kept in list: ${names}`, 'warning');
       }
 
-      Toast.show(this.assignments.length
-        ? 'Examiners assigned. Use "Send All Pending Emails" in the Examiner Status panel to send invitations.'
-        : 'No new examiners to email — all were already invited.'
-      );
+      if (this.assignments.length) {
+        Toast.show('Examiners assigned. Use the "Send All Pending Emails" button in the Examiner Status table to send invitations.');
+      } else {
+        Toast.show('No new examiners to email — all were already invited.');
+      }
       this.refreshStatus();
     } catch (e) { Toast.show(e.message || e, 'error'); }
     finally { Spinner.hide(); }
@@ -1611,34 +1781,19 @@ const Ex = {
     if (!pid) { Toast.show('Select a project first.', 'warning'); return; }
     Spinner.show();
     try {
-      const allExaminers = await gsrAuth('getExaminersForProject', pid);
-      const pending = allExaminers.filter(e => (e.Status || 'Assigned') === 'Assigned');
-      if (!pending.length) { Toast.show('All examiners have already been emailed.'); Spinner.hide(); return; }
-      const assignments = pending.map(e => ({
-        assignmentId: e.AssignmentID,
-        name:         e.ExaminerName,
-        email:        e.ExaminerEmail,
-        type:         e.ExaminerType,
-        token:        e.Token,
-        reportLink:   e.ReportLink || '',
-      }));
-      const res = await gsrAuth('sendExaminerEmails', pid, assignments);
+      const res = await gsrAuth('sendPendingExaminerEmails', pid);
       if (!res.success) throw new Error(res.message);
-      Toast.show(`Invitation emails sent to ${pending.length} examiner(s).`);
+      Toast.show(res.sent > 0 ? `Invitation emails sent to ${res.sent} examiner(s).` : 'All examiners have already been emailed.');
       await this.refreshStatus();
     } catch (e) { Toast.show(e.message || e, 'error'); }
     finally { Spinner.hide(); }
   },
 
   async refreshStatus() {
-    const pid        = document.getElementById('ex-project-sel').value;
-    const c          = document.getElementById('examinerStatusTable');
+    const pid = document.getElementById('ex-project-sel').value;
+    const c   = document.getElementById('examinerStatusTable');
+    if (!pid) { c.innerHTML = '<p class="text-muted small">Select a project to see examiner status.</p>'; return; }
     const sendAllBtn = document.getElementById('btnSendAllEmails');
-    if (!pid) {
-      c.innerHTML = '<p class="text-muted small">Select a project to see examiner status.</p>';
-      if (sendAllBtn) sendAllBtn.classList.add('d-none');
-      return;
-    }
     try {
       const examiners = await gsrAuth('getExaminersForProject', pid);
       const hasPending = examiners.some(e => (e.Status || 'Assigned') === 'Assigned');
@@ -1675,7 +1830,10 @@ const Ex = {
           }).join('')}
           </tbody>
         </table>`;
-    } catch (err) { console.warn(err); }
+    } catch (err) {
+      if (sendAllBtn) sendAllBtn.classList.add('d-none');
+      console.warn(err);
+    }
   },
 
   async removeExaminer(assignmentId, pid) {
@@ -1842,15 +2000,20 @@ const Ex = {
 // ── Tab 4: Final Results ──────────────────────────────────────────────
 
 const Res = {
-  allResults:  [],
-  abetByType:  {},
-  statsByType: {},
+  allResults:   [],
+  abetByType:   {},
+  abetByProgram:{},
+  statsByType:  {},
+
+  _setExportEnabled(enabled) {
+    const btn = document.getElementById('btn-export-pdf');
+    if (btn) btn.disabled = !enabled;
+    const exl = document.getElementById('btn-export-excel');
+    if (exl) exl.disabled = !enabled;
+  },
 
   async load() {
-    const _expBtn = document.getElementById('btn-export-results');
-    if (_expBtn) _expBtn.disabled = true;
-    const _exlBtn = document.getElementById('btn-export-excel');
-    if (_exlBtn) _exlBtn.disabled = true;
+    this._setExportEnabled(false);
     Spinner.show();
     try {
       const res = await gsrAuth('getFinalResults');
@@ -1862,13 +2025,15 @@ const Res = {
         }
         return;
       }
-      this.allResults  = res.results;
-      this.abetByType  = res.abetByType  || {};
-      this.statsByType = res.statsByType || {};
+      this.allResults        = res.results;
+      this.abetByType        = res.abetByType     || {};
+      this.abetByProgram     = res.abetByProgram  || {};
+      this.statsByType       = res.statsByType    || {};
+      this.outlierRuleEnabled = res.outlierRuleEnabled !== false;
       this._populateProgramFilter();
       this.applyFilter();
 
-      // Locked incomplete types (blocking warning)
+      // Blocking warning for locked types that are not yet fully complete
       if (res.incompleteByType && Object.keys(res.incompleteByType).length) {
         this._showIncomplete(res.incompleteByType);
       } else {
@@ -1876,15 +2041,16 @@ const Res = {
         if (warn) { warn.innerHTML = ''; warn.classList.add('d-none'); }
       }
 
-      // Partially unlocked types (soft amber notice)
+      // Soft warning for unlocked types with individually-pending projects
       if (res.partialPendingByType && Object.keys(res.partialPendingByType).length) {
         this._showPartialPending(res.partialPendingByType);
       }
 
-      const notes = [];
-      if (res.completeTypes && res.completeTypes.length) notes.push(`${res.completeTypes.join(' & ')} complete`);
-      if (res.partialPendingByType && Object.keys(res.partialPendingByType).length) notes.push('partial unlock active');
-      Toast.show(`Results loaded — ${res.results.length} student(s)${notes.length ? ' (' + notes.join(', ') + ')' : ''}.`);
+      // Outlier note if any grade was adjusted
+      const anyOutliers = res.results.some(r => r.outliersDetected);
+      const done = (res.completeTypes || []).join(' & ') || 'results';
+      const partial = res.partialPendingByType && Object.keys(res.partialPendingByType).length ? ' (partial — unlock mode)' : '';
+      Toast.show(`Results loaded — ${res.results.length} student(s) (${done}${partial}).${anyOutliers ? ' ⚠ Outlier adjustment applied.' : ''}`);
     } catch (e) { Toast.show(e.message || e, 'error'); }
     finally { Spinner.hide(); }
   },
@@ -1905,11 +2071,9 @@ const Res = {
       });
     });
     this._render(filtered);
-    this._renderSummary(this.abetByType, program ? this._computeStats(filtered) : this.statsByType);
-    const expBtn = document.getElementById('btn-export-results');
-    if (expBtn) expBtn.disabled = filtered.length === 0;
-    const exlBtn = document.getElementById('btn-export-excel');
-    if (exlBtn) exlBtn.disabled = filtered.length === 0;
+    const abetForView = program && this.abetByProgram[program] ? this.abetByProgram[program] : this.abetByType;
+    this._renderSummary(abetForView, program ? this._computeStats(filtered) : this.statsByType);
+    this._setExportEnabled(filtered.length > 0);
   },
 
   _computeStats(data) {
@@ -1977,28 +2141,23 @@ const Res = {
   },
 
   _showPartialPending(partialPendingByType) {
-    const container = document.getElementById('res-partial-pending');
-    if (!container) return;
+    const warn = document.getElementById('res-incomplete-warning');
+    if (!warn) return;
     const sections = Object.entries(partialPendingByType).map(([type, projs]) => {
-      const items = projs.map(p => `<li><strong>${escHtml(p.title)}</strong></li>`).join('');
-      return `<p class="mb-1 fw-semibold">${escHtml(type)} — still pending:</p><ul class="mb-2 small">${items}</ul>`;
+      const items = projs.map(p => {
+        const bullets = p.missing.map(m => `<li>${escHtml(m)}</li>`).join('');
+        return `<li class="mb-1"><strong>${escHtml(p.title)}</strong><ul class="mb-0">${bullets}</ul></li>`;
+      }).join('');
+      return `<div class="mb-2"><strong>${type}</strong> — pending projects:<ul class="mb-0 mt-1">${items}</ul></div>`;
     }).join('');
-    container.innerHTML = `
-      <div class="alert alert-warning d-flex align-items-start gap-3 mb-3">
-        <i class="fas fa-hourglass-half fa-lg mt-1 flex-shrink-0"></i>
-        <div>
-          <strong>Partial results shown (unlock active)</strong>
-          <p class="mb-2 mt-1 small">These projects are still incomplete and will appear once grading is done:</p>
-          ${sections}
-        </div>
-      </div>`;
-    container.classList.remove('d-none');
+    warn.className = 'alert alert-warning py-2 small mb-3';
+    warn.innerHTML = `<i class="fas fa-exclamation-triangle me-1"></i>
+      <strong>Partial results shown (unlock mode active).</strong> The following projects are still pending and not yet included:
+      <div class="mt-2">${sections}</div>`;
+    warn.classList.remove('d-none');
   },
 
   _render(data) {
-    const warn = document.getElementById('res-incomplete-warning');
-    if (warn) { warn.innerHTML = ''; warn.classList.add('d-none'); }
-
     const tbody = document.getElementById('tbResults');
     if (!data.length) {
       tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-5">No results available.</td></tr>';
@@ -2006,18 +2165,27 @@ const Res = {
     }
     tbody.innerHTML = data.map((r, i) => {
       const lc = r.letterGrade.replace('+', '-plus').replace(/-$/, '-minus');
+      const outlierTip = r.outliersDetected
+        ? ` <span title="Outlier detected &amp; excluded: ${(r.outlierDetails||[]).map(o=>o.criterion+' ('+o.score+')').join(', ')}" style="cursor:help;color:var(--warn);">&#9888;</span>`
+        : '';
       const boostedGrade = r.finalGrade + (r.boosted ? 1 : 0);
+      const rawGrade  = r.rawFinalGrade      !== undefined ? r.rawFinalGrade      : r.finalGrade;
+      const adjGrade  = r.filteredFinalGrade !== undefined ? r.filteredFinalGrade : r.finalGrade;
+      const gradesDiffer = rawGrade !== adjGrade;
+      const rawCellStyle  = gradesDiffer ? ' style="background:var(--warn-bg);font-weight:600;"' : '';
+      const adjCellStyle  = gradesDiffer ? ' style="background:var(--ok-bg);font-weight:600;"' : '';
       return `<tr>
         <td>${i + 1}</td>
-        <td class="fw-medium">${escHtml(r.studentName)}</td>
+        <td class="fw-medium">${escHtml(r.studentName)}${outlierTip}</td>
         <td><code>${escHtml(r.studentId)}</code></td>
         <td>${escHtml(r.projectTitle)}</td>
         <td><span class="badge ${r.projectType === 'FYP1' ? 'bg-primary' : 'bg-success'}">${escHtml(r.projectType)}</span></td>
-        <td>${r.teamworkPct}%${r.peerWarning ? ' <span title="No peer evaluations received — peer component counted as 0%" style="cursor:help;color:#d97706;font-weight:bold;">&#9888;</span>' : ''}</td>
+        <td>${r.teamworkPct}%${r.peerWarning ? ' <span title="No peer evaluations received — peer component counted as 0%" style="cursor:help;color:var(--warn);font-weight:bold;">&#9888;</span>' : ''}</td>
         <td>${r.reportPct}%</td>
         <td>${r.presPct}%</td>
-        <td>${r.finalGrade}%</td>
-        <td class="fw-bold">${boostedGrade}%${r.boosted ? ' <span class="badge bg-warning text-dark ms-1" title="Grade boundary boost applied" style="font-size:10px;">↑</span>' : ''}</td>
+        <td${rawCellStyle}>${rawGrade}%</td>
+        <td${adjCellStyle}>${adjGrade}%</td>
+        <td class="fw-bold">${boostedGrade}%${r.boosted ? ' <span class="badge bg-warning text-dark ms-1" title="Grade boundary boost applied" style="font-size:12px;">↑</span>' : ''}</td>
         <td class="text-center"><span class="grade-${escHtml(lc)} px-2 py-1 rounded">${escHtml(r.letterGrade)}</span></td>
       </tr>`;
     }).join('');
@@ -2040,14 +2208,14 @@ const Res = {
     const mean = parseFloat(stats.mean) || 0;
     const sd   = parseFloat(stats.sd)   || 0;
     const meanOk    = mean >= 75 && mean <= 90;
-    const meanColor = meanOk ? '#16a34a' : mean < 75 ? '#dc2626' : '#d97706';
+    const meanColor = meanOk ? 'var(--ok)' : mean < 75 ? 'var(--bad)' : 'var(--warn)';
     const meanBadge = meanOk
       ? `<span class="badge bg-success ms-2"><i class="fas fa-check-circle me-1"></i>Within Range (75–90)</span>`
       : mean < 75
         ? `<span class="badge bg-danger ms-2"><i class="fas fa-exclamation-triangle me-1"></i>Below 75 — Action Required</span>`
         : `<span class="badge bg-warning text-dark ms-2"><i class="fas fa-exclamation-circle me-1"></i>Above 90 — Review Grading</span>`;
     const sdOk    = sd >= 5 && sd <= 15;
-    const sdColor = sdOk ? '#16a34a' : sd < 5 ? '#d97706' : '#dc2626';
+    const sdColor = sdOk ? 'var(--ok)' : sd < 5 ? 'var(--warn)' : 'var(--bad)';
     const sdBadge = sdOk
       ? `<span class="badge bg-success ms-2"><i class="fas fa-check-circle me-1"></i>Normal Range (5–15)</span>`
       : sd < 5
@@ -2058,29 +2226,30 @@ const Res = {
     const m15pct  = ((15 / 30) * 100).toFixed(2);
     const abetKeys   = ['abet1a','abet2a','abet2b','abet3a','abet3b','abet4a','abet5a','abet5b','abet7a'];
     const abetLabels = { abet1a:'1a', abet2a:'2a', abet2b:'2b', abet3a:'3a', abet3b:'3b', abet4a:'4a', abet5a:'5a', abet5b:'5b', abet7a:'7a' };
-    const lvlColors  = ['','#fee2e2','#fef3c7','#dbeafe','#d1fae5'];
+    const lvlColors  = ['','var(--bad-bg)','var(--warn-bg)','var(--info-bg)','var(--ok-bg)'];
     const lvlLabels  = ['','Level 1','Level 2','Level 3','Level 4'];
+    // Only render outcomes that have criteria linked for this FYP type (null = not applicable)
     const abetRows   = abet
       ? abetKeys.map(k => {
           const v = abet[k];
-          if (!v) return '';
+          if (!v) return null;
           if (v.notMeasured) return `<div class="d-flex align-items-center justify-content-between py-2 border-bottom" style="font-size:13px;">
             <span class="fw-medium">Outcome ${abetLabels[k]}</span>
             <div class="d-flex align-items-center gap-2">
               <span class="text-muted small fst-italic">Not measured for this year</span>
             </div>
           </div>`;
-          const bg  = lvlColors[v.level] || '#f3f4f6';
+          const bg  = lvlColors[v.level] || 'var(--surface-2)';
           const lbl = lvlLabels[v.level] || '—';
           return `<div class="d-flex align-items-center justify-content-between py-2 border-bottom" style="font-size:13px;">
             <span class="fw-medium">Outcome ${abetLabels[k]}</span>
             <div class="d-flex align-items-center gap-2">
               <span class="fw-bold">${v.pct}%</span>
-              <span style="background:${bg};padding:2px 10px;border-radius:10px;font-size:11px;font-weight:700;">${lbl}</span>
+              <span style="background:${bg};padding:2px 10px;border-radius:10px;font-size:12px;font-weight:700;">${lbl}</span>
             </div>
           </div>`;
-        }).join('')
-      : '<p class="text-muted small mb-0">No ABET data.</p>';
+        }).filter(Boolean).join('')
+      : null;
     const ptBadge = pt === 'FYP1'
       ? '<span class="badge bg-primary px-3 py-2 fs-6">FYP1</span>'
       : '<span class="badge bg-success px-3 py-2 fs-6">FYP2</span>';
@@ -2102,10 +2271,10 @@ const Res = {
                 <div class="progress" style="height:20px;border-radius:10px;">
                   <div class="progress-bar" style="width:${Math.min(100,mean)}%;background:${meanColor};transition:width .4s;"></div>
                 </div>
-                <div style="position:absolute;top:0;left:75%;width:2px;height:20px;background:#374151;opacity:.7;"></div>
-                <div style="position:absolute;top:22px;left:75%;transform:translateX(-50%);font-size:10px;color:#6b7280;">75</div>
-                <div style="position:absolute;top:0;left:90%;width:2px;height:20px;background:#374151;opacity:.7;"></div>
-                <div style="position:absolute;top:22px;left:90%;transform:translateX(-50%);font-size:10px;color:#6b7280;">90</div>
+                <div style="position:absolute;top:0;left:75%;width:2px;height:20px;background:var(--text-2);opacity:.7;"></div>
+                <div style="position:absolute;top:22px;left:75%;transform:translateX(-50%);font-size:12px;color:var(--text-3);">75</div>
+                <div style="position:absolute;top:0;left:90%;width:2px;height:20px;background:var(--text-2);opacity:.7;"></div>
+                <div style="position:absolute;top:22px;left:90%;transform:translateX(-50%);font-size:12px;color:var(--text-3);">90</div>
               </div>
               <small class="text-muted">Accepted range: 75 – 90</small>
             </div>
@@ -2118,18 +2287,18 @@ const Res = {
                 <div class="progress" style="height:20px;border-radius:10px;">
                   <div class="progress-bar" style="width:${sdPct}%;background:${sdColor};transition:width .4s;"></div>
                 </div>
-                <div style="position:absolute;top:0;left:${m5pct}%;width:2px;height:20px;background:#374151;opacity:.7;"></div>
-                <div style="position:absolute;top:22px;left:${m5pct}%;transform:translateX(-50%);font-size:10px;color:#6b7280;">5</div>
-                <div style="position:absolute;top:0;left:${m15pct}%;width:2px;height:20px;background:#374151;opacity:.7;"></div>
-                <div style="position:absolute;top:22px;left:${m15pct}%;transform:translateX(-50%);font-size:10px;color:#6b7280;">15</div>
+                <div style="position:absolute;top:0;left:${m5pct}%;width:2px;height:20px;background:var(--text-2);opacity:.7;"></div>
+                <div style="position:absolute;top:22px;left:${m5pct}%;transform:translateX(-50%);font-size:12px;color:var(--text-3);">5</div>
+                <div style="position:absolute;top:0;left:${m15pct}%;width:2px;height:20px;background:var(--text-2);opacity:.7;"></div>
+                <div style="position:absolute;top:22px;left:${m15pct}%;transform:translateX(-50%);font-size:12px;color:var(--text-3);">15</div>
               </div>
               <small class="text-muted">Accepted range: 5 – 15 | Scale: 0 – 30</small>
             </div>
           </div>
-          <div>
+          ${abetRows ? `<div>
             <h6 class="fw-bold mb-3"><i class="fas fa-graduation-cap me-2 text-primary"></i>ABET Outcomes (Aggregate)</h6>
             ${abetRows}
-          </div>
+          </div>` : ''}
         </div>
       </div>`;
   },
@@ -2152,7 +2321,7 @@ const Res = {
       const typeFilter = document.getElementById('res-filter-type')?.value || '';
       const fypTypesToExport = typeFilter ? [typeFilter] : ['FYP1', 'FYP2'].filter(pt => this.allResults.some(r => r.projectType === pt));
 
-      // Load university logo (preserve aspect ratio)
+      // Load university logo (preserve aspect ratio — single fetch, get both dataUrl and dims)
       const logoUrl = 'https://usif-3jra.github.io/epme-study-plan/assets/logo_w.png';
       const loadImg = async url => {
         try {
@@ -2242,22 +2411,229 @@ const Res = {
 
       const isAdminUser = Auth.supervisor && Auth.supervisor.isAdmin;
 
-      // ── Generate one PDF per FYP type ─────────────────────────────────────
+      if (!isAdminUser) {
+        // ── Supervisor: one summary PDF ──────────────────────────────────────
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        let ys = drawHdr(doc, 'FYP Assessment — Grade Summary');
+        ys = sectionLabel(doc, ys, 'Student Grade Summary');
+        for (const fypType of fypTypesToExport) {
+          const typeProjects = res.projects.filter(p => p.type === fypType);
+          if (!typeProjects.length) continue;
+          const rows = typeProjects.flatMap(proj =>
+            proj.students.map(s => [
+              s.studentName, s.studentId, proj.title,
+              `${s.summary.teamworkPct}%`, `${s.summary.reportPct}%`, `${s.summary.presPct}%`,
+              `${s.summary.rawFinalGrade}%`,
+              `${s.summary.filteredFinalGrade}%`,
+              `${s.summary.finalGrade + (s.summary.boosted ? 1 : 0)}%${s.summary.boosted ? ' (+1)' : ''}`,
+              s.summary.letterGrade,
+            ])
+          );
+          if (!rows.length) continue;
+          ys = sectionLabel(doc, ys + 2, fypType);
+          doc.autoTable({
+            startY: ys, margin: { left: margin, right: margin }, theme: 'grid',
+            headStyles: { fillColor: navy, textColor: 255, fontSize: 7.5, fontStyle: 'bold', cellPadding: 2, halign: 'center' },
+            bodyStyles: { fontSize: 7.5, cellPadding: 2 },
+            columnStyles: { 0:{cellWidth:cW*0.19}, 1:{cellWidth:cW*0.09,halign:'center'}, 2:{cellWidth:cW*0.20}, 3:{cellWidth:cW*0.066,halign:'center'}, 4:{cellWidth:cW*0.066,halign:'center'}, 5:{cellWidth:cW*0.066,halign:'center'}, 6:{cellWidth:cW*0.066,halign:'center'}, 7:{cellWidth:cW*0.066,halign:'center'}, 8:{cellWidth:cW*0.08,halign:'center',fontStyle:'bold'}, 9:{cellWidth:cW*0.066,halign:'center',fontStyle:'bold'} },
+            head: [['Student Name', 'Student ID', 'Project', `TW (${meta.weights?.tw??35}%)`, `Report (${meta.weights?.report??35}%)`, `Pres (${meta.weights?.pres??30}%)`, 'Raw %', 'Adj. %', 'Final Grade', 'Letter']],
+            body: rows,
+          });
+          ys = doc.lastAutoTable.finalY + 6;
+        }
+        // ABET
+        const abetKeys2 = ['abet1a','abet2a','abet2b','abet3a','abet3b','abet4a','abet5a','abet5b','abet7a'];
+        const abetLbl2  = { abet1a:'1a', abet2a:'2a', abet2b:'2b', abet3a:'3a', abet3b:'3b', abet4a:'4a', abet5a:'5a', abet5b:'5b', abet7a:'7a' };
+        const lvlLbl2   = ['','Level 1 — Beginning','Level 2 — Developing','Level 3 — Accomplished','Level 4 — Exemplary'];
+        for (const fypType of ['FYP1','FYP2']) {
+          const tAbet = res.abet && res.abet[fypType];
+          if (!tAbet) continue;
+          const abetRows = abetKeys2.map(k => { const v=tAbet[k]; if(!v) return null; if(v.notMeasured) return [`Outcome ${abetLbl2[k]}`, 'N/M', 'Not measured for this year']; return [`Outcome ${abetLbl2[k]}`, `${v.pct}%`, lvlLbl2[v.level]||'—']; }).filter(Boolean);
+          if (!abetRows.length) continue;
+          ys = sectionLabel(doc, ys + 2, `ABET Outcomes — ${fypType}`);
+          doc.autoTable({
+            startY: ys, margin: { left: margin, right: margin }, theme: 'grid',
+            headStyles: { fillColor: navy, textColor: 255, fontSize: 8, fontStyle: 'bold', cellPadding: 2, halign: 'center' },
+            bodyStyles: { fontSize: 8, cellPadding: 2 },
+            columnStyles: { 0: { fontStyle:'bold', cellWidth: cW*0.18 }, 1: { halign:'center', cellWidth: cW*0.18 }, 2: { cellWidth: cW*0.64 } },
+            head: [['Outcome', 'Achievement %', 'Level of Achievement']],
+            body: abetRows,
+          });
+          ys = doc.lastAutoTable.finalY + 6;
+        }
+        // Stats
+        ys = sectionLabel(doc, ys + 2, 'Grade Statistics');
+        const statRows = ['FYP1','FYP2'].map(pt => {
+          const s = res.statistics && res.statistics[pt];
+          if (!s) return null;
+          return [pt, s.count, `${s.mean}%`, typeof s.sd === 'number' ? s.sd.toFixed(2) : s.sd];
+        }).filter(Boolean);
+        if (statRows.length) {
+          doc.autoTable({
+            startY: ys, margin: { left: margin, right: margin }, theme: 'grid',
+            headStyles: { fillColor: navy, textColor: 255, fontSize: 8, fontStyle: 'bold', cellPadding: 2, halign: 'center' },
+            bodyStyles: { fontSize: 8, cellPadding: 2, halign: 'center' },
+            columnStyles: { 0: { fontStyle:'bold', halign:'left' } },
+            head: [['Type', 'Students', 'Mean Grade', 'Std Dev']],
+            body: statRows,
+          });
+          ys = doc.lastAutoTable.finalY + 6;
+        }
+
+        // ── Grade Distribution Histograms ─────────────────────────────────────
+        const gradeOrder = ['A+','A','A-','B+','B','B-','C+','C','C-','D','D-','F'];
+        const gradeColors2 = {
+          'A+': [22,163,74], 'A': [22,163,74], 'A-': [22,163,74],
+          'B+': [37,99,235], 'B': [37,99,235], 'B-': [37,99,235],
+          'C+': [234,179,8], 'C': [234,179,8], 'C-': [234,179,8],
+          'D': [239,68,68], 'D-': [239,68,68], 'F': [127,29,29],
+        };
+        for (const fypType of fypTypesToExport) {
+          const typeProjectsForChart = res.projects.filter(p => p.type === fypType);
+          if (!typeProjectsForChart.length) continue;
+          const gradeCounts = {};
+          gradeOrder.forEach(g => { gradeCounts[g] = 0; });
+          typeProjectsForChart.forEach(proj => proj.students.forEach(stu => {
+            const lg = stu.summary.letterGrade;
+            if (Object.prototype.hasOwnProperty.call(gradeCounts, lg)) gradeCounts[lg]++;
+          }));
+          const maxCount = Math.max(1, ...gradeOrder.map(g => gradeCounts[g]));
+          const pageH = doc.internal.pageSize.getHeight();
+          if (ys + 60 > pageH - margin) { doc.addPage(); ys = margin; }
+          const chartH2 = 38, chartTop = ys + 8;
+          const barSlot = cW / gradeOrder.length;
+          const barW2   = barSlot - 3;
+
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...navy);
+          doc.text(`Grade Distribution — ${fypType}`, margin, ys + 4); ys += 8;
+          doc.setTextColor(0, 0, 0);
+
+          doc.setFillColor(248, 250, 252);
+          doc.rect(margin, chartTop, cW, chartH2 + 8, 'F');
+          doc.setDrawColor(220, 220, 220);
+          doc.rect(margin, chartTop, cW, chartH2 + 8);
+
+          gradeOrder.forEach((grade, i) => {
+            const count = gradeCounts[grade];
+            const bx = margin + i * barSlot + 1.5;
+            const maxBarH = chartH2 - 4;
+            const [r2, g2, b2] = gradeColors2[grade];
+            if (count > 0) {
+              const barH2 = Math.max(3, (count / maxCount) * maxBarH);
+              const barY2 = chartTop + chartH2 - barH2;
+              doc.setFillColor(r2, g2, b2);
+              doc.rect(bx, barY2, barW2, barH2, 'F');
+              doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); doc.setTextColor(50, 50, 50);
+              doc.text(String(count), bx + barW2 / 2, barY2 - 1, { align: 'center' });
+            } else {
+              doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); doc.setTextColor(180, 180, 180);
+              doc.text('N/A', bx + barW2 / 2, chartTop + chartH2 - 3, { align: 'center' });
+            }
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); doc.setTextColor(50, 50, 50);
+            doc.text(grade, bx + barW2 / 2, chartTop + chartH2 + 6, { align: 'center' });
+          });
+
+          ys = chartTop + chartH2 + 16;
+        }
+
+        // Per-project pages: Teamwork Supervisor Grades + Examiner Grading
+        for (const fypType of fypTypesToExport) {
+          const examProjects = res.projects.filter(p => p.type === fypType);
+          for (const proj of examProjects) {
+            // ── Teamwork combined table ──────────────────────────────────────
+            const _twFirst = proj.students[0];
+            if (_twFirst && _twFirst.twDetails && _twFirst.twDetails.length) {
+              doc.addPage();
+              ys = drawHdr(doc, `${fypType} — Teamwork Supervisor Grades`);
+              const titleLines = doc.splitTextToSize(proj.title, cW - 6);
+              const bannerH = titleLines.length > 1 ? 20 : 14;
+              doc.setFillColor(235, 242, 255);
+              doc.roundedRect(margin, ys, cW, bannerH, 2, 2, 'F');
+              doc.setFont('helvetica', 'bold'); doc.setFontSize(titleLines.length > 1 ? 8.5 : 10); doc.setTextColor(...navy);
+              doc.text(titleLines.slice(0, 2), margin + 3, ys + 5);
+              doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(60, 60, 60);
+              doc.text(`Supervisor(s): ${proj.supervisors.join(', ')}`, margin + 3, ys + bannerH - 3);
+              doc.setTextColor(0, 0, 0);
+              ys += bannerH + 3;
+              doc.autoTable({
+                startY: ys, margin: { left: margin, right: margin }, theme: 'grid',
+                headStyles: { fillColor: navy, textColor: 255, fontSize: 8, fontStyle: 'bold', cellPadding: 2, halign: 'center' },
+                bodyStyles: { fontSize: 8, cellPadding: 2 },
+                columnStyles: { 0:{cellWidth:10,halign:'center'}, 1:{cellWidth:cW*0.6}, 2:{cellWidth:cW-10-cW*0.6,halign:'center'} },
+                head: [['#', 'Student Name', 'Student ID']],
+                body: proj.students.map((s, i) => [i + 1, s.studentName, s.studentId]),
+              });
+              ys = doc.lastAutoTable.finalY + 4;
+              ys = sectionLabel(doc, ys, 'Teamwork — Supervisor Grades (All Students)');
+              const _twNstu = proj.students.length;
+              const _twNumW = 7, _twMaxW = 12;
+              const _twStuW = Math.max(14, Math.min(28, (cW - _twNumW - cW * 0.38 - _twMaxW) / Math.max(_twNstu, 1)));
+              const _twCritW = cW - _twNumW - _twStuW * _twNstu - _twMaxW;
+              const _twColSty = { 0:{cellWidth:_twNumW,halign:'center'}, 1:{cellWidth:_twCritW} };
+              for (let _i = 0; _i < _twNstu; _i++) _twColSty[2 + _i] = { cellWidth: _twStuW, halign: 'center' };
+              _twColSty[2 + _twNstu] = { cellWidth: _twMaxW, halign: 'center' };
+              doc.autoTable({
+                startY: ys, margin: { left: margin, right: margin }, theme: 'grid',
+                headStyles: { fillColor: [...navy], textColor: 255, fontSize: 7.5, fontStyle: 'bold', cellPadding: 1.8, halign: 'center' },
+                bodyStyles: { fontSize: 7.5, cellPadding: 1.8 },
+                footStyles: { fillColor: [230, 240, 255], textColor: [...navy], fontSize: 7.5, fontStyle: 'bold', cellPadding: 1.8 },
+                columnStyles: _twColSty,
+                head: [['#', 'Criterion', ...proj.students.map(s => s.studentId), 'Max']],
+                body: _twFirst.twDetails.map((d, _idx) => [
+                  d.num, d.criterion,
+                  ...proj.students.map(s => s.twDetails[_idx]?.grade ?? '—'),
+                  d.maxGrade,
+                ]),
+                foot: [[
+                  { content: 'Teamwork Score', colSpan: 2, styles: { halign: 'right' } },
+                  ...proj.students.map(s => ({ content: `${s.twScore}%`, styles: { halign: 'center' } })),
+                  { content: '', styles: {} },
+                ]],
+              });
+              ys = doc.lastAutoTable.finalY + 4;
+            }
+            // ── Per-student examiner grading pages ───────────────────────────
+            for (const stu of proj.students) {
+              if ((!stu.repTable || !stu.repTable.rows.length) && (!stu.presTable || !stu.presTable.rows.length)) continue;
+              doc.addPage();
+              ys = drawHdr(doc, `${fypType} — Examiner Grading`);
+              doc.setFillColor(...blue);
+              doc.rect(margin, ys, cW, 8, 'F');
+              doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(255, 255, 255);
+              doc.text(`${stu.studentName}   (${stu.studentId})`, margin + 3, ys + 5.5);
+              doc.setTextColor(0, 0, 0);
+              ys += 11;
+              ys = sectionLabel(doc, ys, `Project: ${proj.title}`);
+              ys = drawExamTable(doc, ys, 'Examiner — Report Grading',       stu.repTable,  dkBlue, 'Report',       false);
+              ys = drawExamTable(doc, ys, 'Examiner — Presentation Grading', stu.presTable, dkBlue, 'Presentation', false);
+            }
+          }
+        }
+
+        doc.save(`FYP_Assessment_Summary_${yr}${sem}.pdf`);
+        Toast.show('Summary PDF downloaded.');
+        return;
+      }
+
+      // ── Admin: one PDF per program per FYP type ───────────────────────────
+      const programs = [...new Set(exportProjects.map(p => p.program || 'General'))];
+      for (const program of programs) {
       for (const fypType of fypTypesToExport) {
-        const typeProjects = exportProjects.filter(p => p.type === fypType);
+        const typeProjects = exportProjects.filter(p => p.type === fypType && (p.program || 'General') === program);
         if (!typeProjects.length) continue;
 
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
         // ── Page 1: Student grade summary (matches results tab) ──────────────
-        let y = drawHdr(doc, `${fypType} — Assessment Report`);
+        let y = drawHdr(doc, `${fypType} — ${program} Assessment Report`);
         y = sectionLabel(doc, y, 'Student Grade Summary');
         let _sumIdx = 0;
         const _sumRows = typeProjects.flatMap(proj =>
           proj.students.map(s => [
             ++_sumIdx, s.studentName, s.studentId, proj.title,
             `${s.summary.teamworkPct}%`, `${s.summary.reportPct}%`, `${s.summary.presPct}%`,
-            `${s.summary.finalGrade}%`,
+            `${s.summary.rawFinalGrade}%`,
+            `${s.summary.filteredFinalGrade}%`,
             `${s.summary.finalGrade + (s.summary.boosted ? 1 : 0)}%${s.summary.boosted ? ' (+1)' : ''}`,
             s.summary.letterGrade,
           ])
@@ -2266,16 +2642,21 @@ const Res = {
           startY: y, margin: { left: margin, right: margin }, theme: 'grid',
           headStyles: { fillColor: navy, textColor: 255, fontSize: 7.5, fontStyle: 'bold', cellPadding: 2, halign: 'center' },
           bodyStyles: { fontSize: 7.5, cellPadding: 2 },
-          columnStyles: { 0:{cellWidth:8,halign:'center'}, 1:{cellWidth:cW*0.19}, 2:{cellWidth:cW*0.10,halign:'center'}, 3:{cellWidth:cW*0.21}, 4:{cellWidth:cW*0.075,halign:'center'}, 5:{cellWidth:cW*0.075,halign:'center'}, 6:{cellWidth:cW*0.075,halign:'center'}, 7:{cellWidth:cW*0.075,halign:'center'}, 8:{cellWidth:cW*0.09,halign:'center',fontStyle:'bold'}, 9:{cellWidth:cW*0.075,halign:'center',fontStyle:'bold'} },
-          head: [['#', 'Student Name', 'Student ID', 'Project Title', `TW (${meta.weights?.tw??35}%)`, `Report (${meta.weights?.report??35}%)`, `Pres (${meta.weights?.pres??30}%)`, 'Weight', 'Final Grade', 'Letter']],
+          columnStyles: { 0:{cellWidth:7,halign:'center'}, 1:{cellWidth:cW*0.17}, 2:{cellWidth:cW*0.09,halign:'center'}, 3:{cellWidth:cW*0.19}, 4:{cellWidth:cW*0.063,halign:'center'}, 5:{cellWidth:cW*0.063,halign:'center'}, 6:{cellWidth:cW*0.063,halign:'center'}, 7:{cellWidth:cW*0.063,halign:'center'}, 8:{cellWidth:cW*0.063,halign:'center'}, 9:{cellWidth:cW*0.075,halign:'center',fontStyle:'bold'}, 10:{cellWidth:cW*0.063,halign:'center',fontStyle:'bold'} },
+          head: [['#', 'Student Name', 'Student ID', 'Project Title', `TW (${meta.weights?.tw??35}%)`, `Report (${meta.weights?.report??35}%)`, `Pres (${meta.weights?.pres??30}%)`, 'Raw %', 'Adj. %', 'Final Grade', 'Letter']],
           body: _sumRows,
         });
 
         // ── Page 2: Grade Statistics, Distribution & ABET ────────────────────
         doc.addPage();
-        let ys = drawHdr(doc, `${fypType} — Grade Statistics & ABET Outcomes`);
+        let ys = drawHdr(doc, `${fypType} — ${program} — Grade Statistics & ABET Outcomes`);
 
-        const tStats = res.statistics[fypType];
+        // Compute stats only from the filtered students (program + FYP type), not global
+        const _filtGrades = typeProjects.flatMap(proj => proj.students.map(s => s.summary.finalGrade)).filter(v => v != null && !isNaN(Number(v))).map(Number);
+        const _filtCount  = _filtGrades.length;
+        const _filtMean   = _filtCount > 0 ? _filtGrades.reduce((a, b) => a + b, 0) / _filtCount : 0;
+        const _filtSd     = _filtCount > 0 ? Math.sqrt(_filtGrades.reduce((a, b) => a + Math.pow(b - _filtMean, 2), 0) / _filtCount) : 0;
+        const tStats = _filtCount > 0 ? { count: _filtCount, mean: _filtMean.toFixed(2), sd: _filtSd.toFixed(2) } : null;
         if (tStats) {
           doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...navy);
           doc.text('Grade Statistics', margin, ys + 4); ys += 8;
@@ -2286,7 +2667,7 @@ const Res = {
             bodyStyles: { fontSize: 8.5, cellPadding: 2.5, halign: 'center' },
             columnStyles: { 0: { fontStyle: 'bold', halign: 'left' } },
             head: [['Type', 'Students', 'Mean Grade', 'Standard Deviation']],
-            body: [[fypType, tStats.count, `${tStats.mean}%`, typeof tStats.sd === 'number' ? tStats.sd.toFixed(2) : tStats.sd]],
+            body: [[fypType, tStats.count, `${parseFloat(tStats.mean).toFixed(1)}%`, parseFloat(tStats.sd).toFixed(2)]],
           });
           ys = doc.lastAutoTable.finalY + 10;
         }
@@ -2341,7 +2722,9 @@ const Res = {
 
         ys = chartTop + chartH2 + 14;
 
-        const tAbet = res.abet[fypType];
+        // Use per-program ABET from getFinalResults cache if available; otherwise fall back to global
+        const _progAbet = (Res.abetByProgram && Res.abetByProgram[program]) ? Res.abetByProgram[program][fypType] : null;
+        const tAbet = _progAbet || (res.abet && res.abet[fypType]);
         if (tAbet) {
           const abetRows = abetKeys.map(k => {
             const v = tAbet[k];
@@ -2393,6 +2776,41 @@ const Res = {
             body: proj.students.map((s, i) => [i + 1, s.studentName, s.studentId]),
           });
 
+          // ── Teamwork Supervisor Grades — all students in one table ────────
+          y = doc.lastAutoTable.finalY + 5;
+          const _twFirst = proj.students[0];
+          if (_twFirst && _twFirst.twDetails && _twFirst.twDetails.length) {
+            y = sectionLabel(doc, y, 'Teamwork — Supervisor Grades (All Students)');
+            const _twCriteria = _twFirst.twDetails;
+            const _twNstu = proj.students.length;
+            const _twNumW = 7, _twMaxW = 12;
+            const _twStuW = Math.max(14, Math.min(28, (cW - _twNumW - cW * 0.38 - _twMaxW) / Math.max(_twNstu, 1)));
+            const _twCritW = cW - _twNumW - _twStuW * _twNstu - _twMaxW;
+            const _twColSty = { 0: { cellWidth: _twNumW, halign: 'center' }, 1: { cellWidth: _twCritW } };
+            for (let _i = 0; _i < _twNstu; _i++) _twColSty[2 + _i] = { cellWidth: _twStuW, halign: 'center' };
+            _twColSty[2 + _twNstu] = { cellWidth: _twMaxW, halign: 'center' };
+            const _twStuHeaders = proj.students.map(s => s.studentId);
+            doc.autoTable({
+              startY: y, margin: { left: margin, right: margin }, theme: 'grid',
+              headStyles: { fillColor: navy, textColor: 255, fontSize: 7.5, fontStyle: 'bold', cellPadding: 1.8, halign: 'center' },
+              bodyStyles: { fontSize: 7.5, cellPadding: 1.8 },
+              footStyles: { fillColor: [230, 240, 255], textColor: [...navy], fontSize: 7.5, fontStyle: 'bold', cellPadding: 1.8 },
+              columnStyles: _twColSty,
+              head: [['#', 'Criterion', ..._twStuHeaders, 'Max']],
+              body: _twCriteria.map((d, _idx) => [
+                d.num, d.criterion,
+                ...proj.students.map(s => s.twDetails[_idx]?.grade ?? '—'),
+                d.maxGrade,
+              ]),
+              foot: [[
+                { content: 'Teamwork Score', colSpan: 2, styles: { halign: 'right' } },
+                ...proj.students.map(s => ({ content: `${s.twScore}%`, styles: { halign: 'center' } })),
+                { content: '', styles: {} },
+              ]],
+            });
+            y = doc.lastAutoTable.finalY + 4;
+          }
+
           // ── Per-student pages ─────────────────────────────────────────────
           for (const stu of proj.students) {
             doc.addPage();
@@ -2442,9 +2860,9 @@ const Res = {
               y = doc.lastAutoTable.finalY + 3;
             }
 
-            // Examiner tables
-            y = drawExamTable(doc, y, 'Examiner — Report Grading',       stu.repTable,  dkBlue, 'Report',       !isAdminUser);
-            y = drawExamTable(doc, y, 'Examiner — Presentation Grading', stu.presTable, dkBlue, 'Presentation', !isAdminUser);
+            // Examiner tables (names resolved by API based on per-supervisor access)
+            y = drawExamTable(doc, y, 'Examiner — Report Grading',       stu.repTable,  dkBlue, 'Report',       false);
+            y = drawExamTable(doc, y, 'Examiner — Presentation Grading', stu.presTable, dkBlue, 'Presentation', false);
 
             // Grade summary
             y = sectionLabel(doc, y, 'Grade Summary');
@@ -2452,15 +2870,18 @@ const Res = {
               startY: y, margin: { left: margin, right: margin }, theme: 'grid',
               headStyles: { fillColor: green, textColor: 255, fontSize: 7.5, fontStyle: 'bold', cellPadding: 2, halign: 'center' },
               bodyStyles: { fontSize: 9, fontStyle: 'bold', cellPadding: 2.5, halign: 'center' },
-              columnStyles: { 0:{cellWidth:cW*0.18}, 1:{cellWidth:cW*0.18}, 2:{cellWidth:cW*0.18}, 3:{cellWidth:cW*0.15}, 4:{cellWidth:cW*0.15}, 5:{cellWidth:cW*0.16} },
-              head: [[`Teamwork (${meta.weights?.tw ?? 35}%)`, `Report (${meta.weights?.report ?? 35}%)`, `Presentation (${meta.weights?.pres ?? 30}%)`, 'Weighted %', 'Final Grade', 'Letter Grade']],
-              body: [[`${stu.summary.teamworkPct}%`, `${stu.summary.reportPct}%`, `${stu.summary.presPct}%`, `${stu.summary.finalGrade}%`, `${stu.summary.finalGrade + (stu.summary.boosted ? 1 : 0)}%${stu.summary.boosted ? ' (+1)' : ''}`, stu.summary.letterGrade]],
+              columnStyles: { 0:{cellWidth:cW*0.16}, 1:{cellWidth:cW*0.15}, 2:{cellWidth:cW*0.16}, 3:{cellWidth:cW*0.11}, 4:{cellWidth:cW*0.11}, 5:{cellWidth:cW*0.15}, 6:{cellWidth:cW*0.14} },
+              head: [[`Teamwork (${meta.weights?.tw ?? 35}%)`, `Report (${meta.weights?.report ?? 35}%)`, `Presentation (${meta.weights?.pres ?? 30}%)`, 'Raw %', 'Adj. %', 'Final Grade', 'Letter Grade']],
+              body: [[`${stu.summary.teamworkPct}%`, `${stu.summary.reportPct}%`, `${stu.summary.presPct}%`, `${stu.summary.rawFinalGrade}%`, `${stu.summary.filteredFinalGrade}%`, `${stu.summary.finalGrade + (stu.summary.boosted ? 1 : 0)}%${stu.summary.boosted ? ' (+1)' : ''}`, stu.summary.letterGrade]],
             });
+            { const ny = doc.lastAutoTable.finalY + 3; doc.setFont('helvetica','italic'); doc.setFontSize(7); doc.setTextColor(100,100,100); doc.text(`Outlier exclusion: ${meta.outlierRuleEnabled ? 'ON — Adj. % excludes outlier examiners' : 'OFF — Raw % and Adj. % are the same'}`, margin, ny); doc.setTextColor(0,0,0); }
           }
         }
 
-        doc.save(`FYP_Assessment_${fypType}_${yr}${sem}.pdf`);
-        Toast.show(`${fypType} PDF downloaded.`);
+        const pgLabel = program !== 'General' ? `_${program}` : '';
+        doc.save(`FYP_Assessment${pgLabel}_${fypType}_${yr}${sem}.pdf`);
+        Toast.show(`${program} — ${fypType} PDF downloaded.`);
+      }
       }
     } catch (e) { Toast.show('PDF error: ' + (e.message || e), 'error'); console.error(e); }
     finally { Spinner.hide(); }
@@ -2630,6 +3051,7 @@ const Res = {
         return legY + 7;
       };
 
+      const niceMax = v => { if (v <= 0) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / e) * e * (Math.ceil(v / e) >= v / e ? 1 : 1); };
       const roundUp5 = v => Math.max(1, Math.ceil(v / 5) * 5);
       const g = res.grandTotal || {};
 
@@ -2714,37 +3136,56 @@ const Res = {
       });
       y = doc.lastAutoTable.finalY + 5;
 
+      // ── Per-program stats: same filter + same computation as the results tab ──
+      // matchesProg mirrors applyFilter()'s program-matching logic exactly.
+      const matchesProg = (r, prog) => {
+        if ((r.projectProgram || 'Unspecified') === prog) return true;
+        const proj = (Reg._projectsCache || []).find(p => p.Title === r.projectTitle);
+        if (!proj) return false;
+        const supIds = (proj.Supervisors || '').split(',').map(x => x.trim()).filter(Boolean);
+        return supIds.some(sid => {
+          const sup = (Reg.allSupervisors || []).find(s => s.id === sid);
+          return sup && sup.program === prog;
+        });
+      };
+      const fmtStat = v => parseFloat(v).toFixed(1);
+      const avgByProgramType = {};
+      progList.forEach(prog => {
+        const pf = (Res.allResults || []).filter(r => matchesProg(r, prog));
+        avgByProgramType[prog] = Res._computeStats(pf);
+      });
+      const avgOverall = Res._computeStats(Res.allResults || []);
+
       // ═══════════════════════════════════════════════════════════════
       // PAGE 2 — Average Grade by Program & FYP Type
       // ═══════════════════════════════════════════════════════════════
       doc.addPage();
       y = drawHdr('Average Grade by Program & FYP Type');
 
-      // Stats table — avg ± std dev
-      y = groupHeader(y, 'Average Grade & Standard Deviation per Program (all graded criteria scores, normalized to %)');
-      const ov = res.avgOverall || {};
-      const ovf1 = ov.FYP1 || { avg: 0, std: 0, n: 0 };
-      const ovf2 = ov.FYP2 || { avg: 0, std: 0, n: 0 };
+      // Stats table — avg ± std dev (values identical to results tab Program Summary)
+      y = groupHeader(y, 'Average Final Grade & Standard Deviation per Program (weighted composite student grades)');
+      const ovf1 = avgOverall.FYP1 || { count: 0, mean: 0, sd: 0 };
+      const ovf2 = avgOverall.FYP2 || { count: 0, mean: 0, sd: 0 };
       const avgBody = [
         ...progList.map(p => {
-          const d = res.avgByProgramType[p] || {};
-          const f1 = d.FYP1 || { avg: 0, std: 0, n: 0 };
-          const f2 = d.FYP2 || { avg: 0, std: 0, n: 0 };
+          const d = avgByProgramType[p] || {};
+          const f1 = d.FYP1 || { count: 0, mean: 0, sd: 0 };
+          const f2 = d.FYP2 || { count: 0, mean: 0, sd: 0 };
           return [p,
-            f1.n > 0 ? `${f1.avg}%` : '—', f1.n > 0 ? `±${f1.std}%` : '—', f1.n || 0,
-            f2.n > 0 ? `${f2.avg}%` : '—', f2.n > 0 ? `±${f2.std}%` : '—', f2.n || 0];
+            f1.count > 0 ? `${fmtStat(f1.mean)}%` : '—', f1.count > 0 ? `±${fmtStat(f1.sd)}%` : '—',
+            f2.count > 0 ? `${fmtStat(f2.mean)}%` : '—', f2.count > 0 ? `±${fmtStat(f2.sd)}%` : '—'];
         }),
         ['ALL PROGRAMS',
-          ovf1.n > 0 ? `${ovf1.avg}%` : '—', ovf1.n > 0 ? `±${ovf1.std}%` : '—', ovf1.n || 0,
-          ovf2.n > 0 ? `${ovf2.avg}%` : '—', ovf2.n > 0 ? `±${ovf2.std}%` : '—', ovf2.n || 0],
+          ovf1.count > 0 ? `${fmtStat(ovf1.mean)}%` : '—', ovf1.count > 0 ? `±${fmtStat(ovf1.sd)}%` : '—',
+          ovf2.count > 0 ? `${fmtStat(ovf2.mean)}%` : '—', ovf2.count > 0 ? `±${fmtStat(ovf2.sd)}%` : '—'],
       ];
       doc.autoTable({
         startY: y,
-        head: [['Program', 'FYP1 Avg Grade', 'FYP1 ± Std Dev', 'FYP1 (n)', 'FYP2 Avg Grade', 'FYP2 ± Std Dev', 'FYP2 (n)']],
+        head: [['Program', 'FYP1 Avg Grade', 'FYP1 ± Std Dev', 'FYP2 Avg Grade', 'FYP2 ± Std Dev']],
         body: avgBody,
         ...tblBase,
         ...totalRowCB(avgBody.length - 1),
-        columnStyles: { 0:{fontStyle:'bold',cellWidth:42}, 1:{halign:'center'}, 2:{halign:'center'}, 3:{halign:'center'}, 4:{halign:'center'}, 5:{halign:'center'}, 6:{halign:'center'} },
+        columnStyles: { 0:{fontStyle:'bold',cellWidth:52}, 1:{halign:'center'}, 2:{halign:'center'}, 3:{halign:'center'}, 4:{halign:'center'} },
       });
       y = doc.lastAutoTable.finalY + 8;
 
@@ -2767,36 +3208,38 @@ const Res = {
       });
 
       progList.forEach((prog, gi) => {
-        const d  = res.avgByProgramType[prog] || {};
-        const f1 = d.FYP1 || { avg: 0, std: 0, n: 0 };
-        const f2 = d.FYP2 || { avg: 0, std: 0, n: 0 };
+        const d  = avgByProgramType[prog] || {};
+        const f1 = d.FYP1 || { count: 0, mean: 0, sd: 0 };
+        const f2 = d.FYP2 || { count: 0, mean: 0, sd: 0 };
+        const m1 = parseFloat(f1.mean) || 0, s1 = parseFloat(f1.sd) || 0;
+        const m2 = parseFloat(f2.mean) || 0, s2 = parseFloat(f2.sd) || 0;
         const gx = plotX + gi * groupW + groupW / 2;
         const gap = 1.5;
 
         // FYP1 bar (navy, left)
-        const b1h = (f1.avg / 100) * plotH;
+        const b1h = (m1 / 100) * plotH;
         const b1x = gx - barW - gap / 2;
         const b1y = plotY + plotH - b1h;
         doc.setFillColor(...navy);
-        if (f1.n > 0 && b1h > 0.3) doc.rect(b1x, b1y, barW, b1h, 'F');
-        if (f1.n > 0) {
+        if (f1.count > 0 && b1h > 0.3) doc.rect(b1x, b1y, barW, b1h, 'F');
+        if (f1.count > 0) {
           doc.setFont('helvetica', 'bold'); doc.setFontSize(5.5); doc.setTextColor(...navy);
-          doc.text(`${f1.avg}%`, b1x + barW / 2, b1y - 3.5, { align: 'center' });
+          doc.text(`${fmtStat(m1)}%`, b1x + barW / 2, b1y - 3.5, { align: 'center' });
           doc.setFont('helvetica', 'normal'); doc.setFontSize(5); doc.setTextColor(100, 100, 100);
-          doc.text(`±${f1.std}%`, b1x + barW / 2, b1y - 1.2, { align: 'center' });
+          doc.text(`±${fmtStat(s1)}%`, b1x + barW / 2, b1y - 1.2, { align: 'center' });
         }
 
         // FYP2 bar (teal, right)
-        const b2h = (f2.avg / 100) * plotH;
+        const b2h = (m2 / 100) * plotH;
         const b2x = gx + gap / 2;
         const b2y = plotY + plotH - b2h;
         doc.setFillColor(...teal);
-        if (f2.n > 0 && b2h > 0.3) doc.rect(b2x, b2y, barW, b2h, 'F');
-        if (f2.n > 0) {
+        if (f2.count > 0 && b2h > 0.3) doc.rect(b2x, b2y, barW, b2h, 'F');
+        if (f2.count > 0) {
           doc.setFont('helvetica', 'bold'); doc.setFontSize(5.5); doc.setTextColor(...teal);
-          doc.text(`${f2.avg}%`, b2x + barW / 2, b2y - 3.5, { align: 'center' });
+          doc.text(`${fmtStat(m2)}%`, b2x + barW / 2, b2y - 3.5, { align: 'center' });
           doc.setFont('helvetica', 'normal'); doc.setFontSize(5); doc.setTextColor(100, 100, 100);
-          doc.text(`±${f2.std}%`, b2x + barW / 2, b2y - 1.2, { align: 'center' });
+          doc.text(`±${fmtStat(s2)}%`, b2x + barW / 2, b2y - 1.2, { align: 'center' });
         }
 
         // Program label (truncated)
@@ -2913,16 +3356,16 @@ const Res = {
       Toast.show('SheetJS library not loaded — please refresh the page.', 'error'); return;
     }
 
-    const typeFilter   = (document.getElementById('res-filter-type')?.value || '').trim();
+    const typeFilter    = (document.getElementById('res-filter-type')?.value || '').trim();
     const typesToExport = typeFilter
       ? [typeFilter]
       : ['FYP1', 'FYP2'].filter(pt => this.allResults.some(r => r.projectType === pt));
 
     if (!typesToExport.length) { Toast.show('No data to export.', 'warning'); return; }
 
-    const wb = XLSX.utils.book_new();
+    const wb         = XLSX.utils.book_new();
     const gradeOrder = ['A+','A','A-','B+','B','B-','C+','C','C-','D+','D','F'];
-    const genDate = new Date().toLocaleDateString('en-GB', { year:'numeric', month:'long', day:'numeric' });
+    const genDate    = new Date().toLocaleDateString('en-GB', { year:'numeric', month:'long', day:'numeric' });
 
     for (const pt of typesToExport) {
       const rows = this.allResults.filter(r => r.projectType === pt);
@@ -2933,15 +3376,13 @@ const Res = {
       const stddev = parseFloat(stats.sd)   || 0;
       const aoa    = [];
 
-      // ── Header block ──────────────────────────────────────────────────
       aoa.push(['Beirut Arab University — Faculty of Engineering']);
       aoa.push(['Final Year Project Management & Grading System']);
       aoa.push([`${pt} Results Summary  ·  Generated: ${genDate}`]);
       aoa.push([]);
 
-      // ── Student results table ─────────────────────────────────────────
       aoa.push(['#','Student Name','Student ID','Project Title','Type',
-                'Teamwork %','Report %','Presentation %','Weighted %','Final Grade','Letter Grade']);
+                'Teamwork %','Report %','Presentation %','Raw %','Adj. %','Final Grade','Letter Grade']);
       rows.forEach((r, i) => {
         const fg = r.finalGrade + (r.boosted ? 1 : 0);
         aoa.push([
@@ -2950,16 +3391,16 @@ const Res = {
           r.studentId,
           r.projectTitle,
           r.projectType,
-          r.teamworkPct + '%',
-          r.reportPct   + '%',
-          r.presPct     + '%',
-          r.finalGrade  + '%',
+          r.teamworkPct    + '%',
+          r.reportPct      + '%',
+          r.presPct        + '%',
+          r.rawFinalGrade  + '%',
+          r.filteredFinalGrade + '%',
           fg + '%' + (r.boosted ? ' ↑' : ''),
           r.letterGrade
         ]);
       });
 
-      // ── Grade statistics ──────────────────────────────────────────────
       aoa.push([]);
       aoa.push(['Grade Distribution Summary']);
       aoa.push(['Total Students', rows.length]);
@@ -2974,7 +3415,6 @@ const Res = {
             : 'High Variance (SD > 15)']);
       }
 
-      // ── Letter grade breakdown ────────────────────────────────────────
       aoa.push([]);
       aoa.push(['Letter Grade Breakdown']);
       aoa.push(['Letter Grade', 'Count', 'Percentage']);
@@ -2988,7 +3428,7 @@ const Res = {
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!cols'] = [
         {wch:4},{wch:28},{wch:14},{wch:42},{wch:6},
-        {wch:11},{wch:10},{wch:15},{wch:11},{wch:13},{wch:13}
+        {wch:11},{wch:10},{wch:15},{wch:9},{wch:9},{wch:13},{wch:13}
       ];
       XLSX.utils.book_append_sheet(wb, ws, pt);
     }
@@ -2997,6 +3437,77 @@ const Res = {
     const dateStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
     XLSX.writeFile(wb, `FYP_Results_Summary_${label}_${dateStr}.xlsx`);
     Toast.show('Excel summary downloaded.');
+  },
+};
+
+// ── Feedback Inbox (admin) ────────────────────────────────────────────
+
+const FeedbackInbox = {
+  async load() {
+    const list = document.getElementById('feedback-inbox-list');
+    list.innerHTML = '<div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>';
+    try {
+      const res = await gsrAuth('getFeedbacks');
+      if (!res.success) { list.innerHTML = `<div class="text-danger p-4">${res.message}</div>`; return; }
+      const badge = document.getElementById('feedback-unread-badge');
+      if (badge) badge.classList.add('d-none');
+      if (!res.feedbacks.length) {
+        list.innerHTML = '<div class="text-center text-muted py-5"><i class="fas fa-inbox fa-2x mb-3 d-block opacity-25"></i>No feedback received yet.</div>';
+        return;
+      }
+      list.innerHTML = res.feedbacks.map(f => `
+        <div class="border-bottom p-3 ${f.isRead ? '' : 'bg-light'}">
+          <div class="d-flex justify-content-between align-items-start mb-1">
+            <div>
+              <span class="fw-semibold">${escHtml(f.name)}</span>
+              <span class="text-muted small ms-2">${escHtml(f.supervisorId)}</span>
+              ${f.program ? `<span class="badge bg-secondary ms-1" style="font-size:12px;">${escHtml(f.program)}</span>` : ''}
+            </div>
+            <span class="text-muted small text-nowrap ms-3">${new Date(f.submittedAt).toLocaleString('en-GB')}</span>
+          </div>
+          <p class="mb-0 small" style="white-space:pre-wrap;color:var(--text-2);">${escHtml(f.message)}</p>
+        </div>`).join('');
+    } catch (e) { list.innerHTML = `<div class="text-danger p-4">Error: ${e.message}</div>`; }
+  },
+
+  async checkUnread() {
+    try {
+      const res = await gsrAuth('getUnreadFeedbackCount');
+      const badge = document.getElementById('feedback-unread-badge');
+      if (!badge) return;
+      if (res.count > 0) { badge.textContent = res.count; badge.classList.remove('d-none'); }
+      else badge.classList.add('d-none');
+    } catch { /* silent */ }
+  },
+};
+
+// ── Feedback ──────────────────────────────────────────────────────────
+
+const Feedback = {
+  async send() {
+    const msg = (document.getElementById('feedback-message').value || '').trim();
+    const errEl = document.getElementById('feedback-err');
+    const okEl  = document.getElementById('feedback-ok');
+    errEl.classList.add('d-none');
+    okEl.classList.add('d-none');
+    if (!msg) { errEl.textContent = 'Please enter a message before sending.'; errEl.classList.remove('d-none'); return; }
+
+    const btn = document.getElementById('btn-send-feedback');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width:1rem;height:1rem;border-width:.15em;vertical-align:-.125em;"></span>';
+    try {
+      const res = await gsrAuth('submitFeedback', msg);
+      if (!res.success) throw new Error(res.message);
+      okEl.classList.remove('d-none');
+      document.getElementById('feedback-message').value = '';
+      btn.innerHTML = '<i class="fas fa-check me-1"></i>Sent!';
+      setTimeout(() => { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane me-1"></i>Send Feedback'; }, 2500);
+    } catch (e) {
+      errEl.textContent = 'Error: ' + (e.message || e);
+      errEl.classList.remove('d-none');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-paper-plane me-1"></i>Send Feedback';
+    }
   },
 };
 
@@ -3009,18 +3520,29 @@ const Admin = {
     if (!Auth.supervisor || !Auth.supervisor.isAdmin) return;
     const tbody = document.getElementById('manageUsersTbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</td></tr>';
     this.loadDistributionAccess();
+    this.loadExNamesAccess();
     this.loadBoostConfig();
+    this.loadOutlierRule();
     try {
       const res = await gsrAuth('getAllSupervisorsForAdmin');
       if (!res.success) throw new Error(res.message);
       this._supervisors = res.supervisors;
-      tbody.innerHTML = res.supervisors.map(s => `
+      const campuses = res.campuses || ['Debbieh', 'Tripoli'];
+      tbody.innerHTML = res.supervisors.map(s => {
+        const opts = ['<option value="">— Not set —</option>'].concat(
+          campuses.map(c => `<option value="${escHtml(c)}"${s.campus === c ? ' selected' : ''}>${escHtml(c)}</option>`)
+        ).join('');
+        return `
         <tr>
           <td><code>${s.id}</code></td>
           <td>${s.name}</td>
           <td class="small text-muted">${s.program}</td>
+          <td>
+            <select class="form-select form-select-sm cred-campus" onchange="Admin._renderCampusWarning()"
+                    data-id="${s.id}" data-original="${escHtml(s.campus || '')}">${opts}</select>
+          </td>
           <td>
             <input type="text" class="form-control form-control-sm cred-pwd"
                    data-id="${s.id}" data-name="${s.name}" data-email="${s.email}"
@@ -3030,8 +3552,42 @@ const Admin = {
             <input type="checkbox" class="form-check-input cred-email" data-id="${s.id}"
                    title="Send credentials email to ${s.email || 'no email'}"/>
           </td>
-        </tr>`).join('');
-    } catch(e) { tbody.innerHTML = `<tr><td colspan="5" class="text-danger small py-2">${e.message}</td></tr>`; }
+        </tr>`;
+      }).join('');
+      this._renderCampusWarning();
+    } catch(e) { tbody.innerHTML = `<tr><td colspan="6" class="text-danger small py-2">${e.message}</td></tr>`; }
+  },
+
+  // Warns while any supervisor still has no campus — the Projects Organizer
+  // cannot build its per-(program, campus) supervisor list until all are set.
+  _renderCampusWarning() {
+    const warn = document.getElementById('campusUnsetWarn');
+    if (!warn) return;
+    const unset = Array.from(document.querySelectorAll('.cred-campus')).filter(el => !el.value).length;
+    if (unset === 0) { warn.classList.add('d-none'); warn.textContent = ''; return; }
+    warn.textContent = `${unset} supervisor(s) still have no campus set.`;
+    warn.classList.remove('d-none');
+  },
+
+  async saveCampuses() {
+    const targets = [];
+    document.querySelectorAll('.cred-campus').forEach(el => {
+      if (el.value !== el.dataset.original) targets.push({ id: el.dataset.id, campus: el.value });
+    });
+    if (!targets.length) { Toast.show('No campus changes to save.', 'warning'); return; }
+    Spinner.show();
+    try {
+      const res = await gsrAuth('setSupervisorCampuses', targets);
+      if (!res.success) throw new Error(res.message);
+      document.querySelectorAll('.cred-campus').forEach(el => { el.dataset.original = el.value; });
+      this._supervisors.forEach(s => {
+        const t = targets.find(x => x.id === s.id);
+        if (t) s.campus = t.campus;
+      });
+      Toast.show(`Campus updated for ${res.updated} supervisor(s).`);
+      this._renderCampusWarning();
+    } catch(e) { Toast.show(e.message || e, 'error'); }
+    finally { Spinner.hide(); }
   },
 
   async saveCredentials() {
@@ -3083,12 +3639,8 @@ const Admin = {
     el.innerHTML = '<div class="text-center text-muted py-3 small"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>';
     try {
       const res = await gsrAuth('getDistributionReportAccess');
-      if (!res.success) {
-        el.innerHTML = `<p class="text-danger small mb-0 py-2">${escHtml(res.message || 'Failed to load.')}</p>`; return;
-      }
-      if (!res.supervisors || !res.supervisors.length) {
-        el.innerHTML = '<p class="text-muted small mb-0 py-2">No supervisors found.</p>'; return;
-      }
+      if (!res.success) { el.innerHTML = `<p class="text-danger small mb-0 py-2">${escHtml(res.message || 'Failed to load.')}</p>`; return; }
+      if (!res.supervisors || !res.supervisors.length) { el.innerHTML = '<p class="text-muted small mb-0 py-2">No supervisors found.</p>'; return; }
       el.innerHTML = res.supervisors.map(s => `
         <div class="d-flex align-items-center py-1 border-bottom" style="gap:10px;">
           <input class="form-check-input dist-access-chk flex-shrink-0" type="checkbox"
@@ -3096,12 +3648,10 @@ const Admin = {
           <label class="form-check-label mb-0 w-100" for="dac_${escHtml(s.id)}" style="font-size:13px;cursor:pointer;">
             <span class="fw-medium">${escHtml(s.name)}</span>
             <span class="text-muted ms-2 small">${escHtml(s.program)}</span>
-            <code class="ms-2 text-muted" style="font-size:11px;">${escHtml(s.id)}</code>
+            <code class="ms-2 text-muted" style="font-size:12px;">${escHtml(s.id)}</code>
           </label>
         </div>`).join('');
-    } catch(e) {
-      el.innerHTML = '<p class="text-danger small mb-0 py-2">Error loading access list.</p>';
-    }
+    } catch(e) { el.innerHTML = '<p class="text-danger small mb-0 py-2">Error loading access list.</p>'; }
   },
 
   distAccessSelectAll(checked) {
@@ -3119,7 +3669,42 @@ const Admin = {
     finally { Spinner.hide(); }
   },
 
-  // Labels describing the effect of each boost boundary
+  async loadExNamesAccess() {
+    const el = document.getElementById('exNamesAccessList');
+    if (!el) return;
+    el.innerHTML = '<div class="text-center text-muted py-3 small"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>';
+    try {
+      const res = await gsrAuth('getExNamesAccess');
+      if (!res.success) { el.innerHTML = `<p class="text-danger small mb-0 py-2">${escHtml(res.message || 'Failed to load.')}</p>`; return; }
+      if (!res.supervisors || !res.supervisors.length) { el.innerHTML = '<p class="text-muted small mb-0 py-2">No supervisors found.</p>'; return; }
+      el.innerHTML = res.supervisors.map(s => `
+        <div class="d-flex align-items-center py-1 border-bottom" style="gap:10px;">
+          <input class="form-check-input ex-names-chk flex-shrink-0" type="checkbox"
+                 value="${escHtml(s.id)}" id="enc_${escHtml(s.id)}" ${s.hasAccess ? 'checked' : ''}>
+          <label class="form-check-label mb-0 w-100" for="enc_${escHtml(s.id)}" style="font-size:13px;cursor:pointer;">
+            <span class="fw-medium">${escHtml(s.name)}</span>
+            <span class="text-muted ms-2 small">${escHtml(s.program)}</span>
+            <code class="ms-2 text-muted" style="font-size:12px;">${escHtml(s.id)}</code>
+          </label>
+        </div>`).join('');
+    } catch(e) { el.innerHTML = '<p class="text-danger small mb-0 py-2">Error loading access list.</p>'; }
+  },
+
+  exNamesAccessSelectAll(checked) {
+    document.querySelectorAll('.ex-names-chk').forEach(el => { el.checked = checked; });
+  },
+
+  async saveExNamesAccess() {
+    const allowedIds = [...document.querySelectorAll('.ex-names-chk:checked')].map(el => el.value);
+    Spinner.show();
+    try {
+      const res = await gsrAuth('setExNamesAccess', allowedIds);
+      if (!res.success) { Toast.show(res.message || 'Failed to save.', 'error'); return; }
+      Toast.show(`Examiner names access saved — ${allowedIds.length} supervisor(s) granted.`);
+    } catch(e) { Toast.show(e.message || e, 'error'); }
+    finally { Spinner.hide(); }
+  },
+
   _boostLabel(b) {
     const map = {
       54: '54% → 55%  &nbsp;<span class="text-muted">(F → D-)</span>',
@@ -3169,134 +3754,104 @@ const Admin = {
     } catch(e) { Toast.show(e.message || e, 'error'); }
     finally { Spinner.hide(); }
   },
-};
 
-// ── Grade Publish Settings (Admin) ────────────────────────────────────
-
-const Publish = {
-  _current: [],
-
-  async load() {
-    const body = document.getElementById('publish-settings-body');
-    if (body) body.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-success"></div></div>';
+  async loadOutlierRule() {
+    const chk  = document.getElementById('toggle-outlier-rule');
+    const lbl  = document.getElementById('outlier-rule-label');
+    const hint = document.getElementById('outlier-rule-hint');
+    if (!chk) return;
     try {
-      const res = await gsrAuth('getProgramPublishSettings');
-      if (!res.success) { Toast.show(res.message || 'Failed to load publish settings.', 'error'); return; }
-      this._current = res.settings || [];
-      this._render();
-    } catch (e) { Toast.show(e.message || e, 'error'); }
+      const r = await gsrAuth('getOutlierRuleEnabled');
+      if (!r || !r.success) return;
+      chk.checked = r.enabled;
+      if (lbl)  lbl.textContent  = r.enabled ? 'Enabled' : 'Disabled';
+      if (hint) hint.textContent = r.enabled
+        ? 'Final Grade and Letter Grade use the Adj. % column (outlier scores excluded).'
+        : 'Final Grade and Letter Grade use the Raw % column (all scores included).';
+    } catch(e) { if (lbl) lbl.textContent = 'Error loading setting.'; }
   },
 
-  _render() {
-    const body = document.getElementById('publish-settings-body');
-    if (!body) return;
-    if (!this._current.length) {
-      body.innerHTML = '<p class="text-muted">No programs found.</p>';
-      return;
+  async saveOutlierRule(enabled) {
+    const lbl  = document.getElementById('outlier-rule-label');
+    const hint = document.getElementById('outlier-rule-hint');
+    try {
+      const r = await gsrAuth('setOutlierRuleEnabled', enabled);
+      if (!r || !r.success) { Toast.show(r?.message || 'Failed to save.', 'error'); return; }
+      if (lbl)  lbl.textContent  = enabled ? 'Enabled' : 'Disabled';
+      if (hint) hint.textContent = enabled
+        ? 'Final Grade and Letter Grade use the Adj. % column (outlier scores excluded).'
+        : 'Final Grade and Letter Grade use the Raw % column (all scores included).';
+      Toast.show(`Outlier exclusion rule ${enabled ? 'enabled' : 'disabled'}. Reload results to apply.`);
+    } catch(e) { Toast.show(e.message || e, 'error'); }
+  },
+};
+
+// ── Grade Publishing Settings (Admin) ─────────────────────────────────
+
+const Publish = {
+  _current: [], // cached settings
+
+  async load() {
+    const tbody  = document.getElementById('publishTbody');
+    const status = document.getElementById('publish-status');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</td></tr>';
+    if (status) status.textContent = '';
+    try {
+      const res = await gsrAuth('getProgramPublishSettings');
+      if (!res.success) {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="3" class="text-danger text-center py-3">${escHtml(res.message || 'Error')}</td></tr>`;
+        return;
+      }
+      this._current = res.settings || [];
+      if (!this._current.length) {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">No programs configured.</td></tr>';
+        return;
+      }
+      if (tbody) tbody.innerHTML = this._current.map(s => {
+        const p = escHtml(s.programName);
+        return `<tr>
+          <td class="small fw-medium">${p}</td>
+          <td class="text-center">
+            <div class="form-check form-switch d-flex align-items-center justify-content-center gap-2 mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="pub-fyp1-${p}" ${s.unlockedFyp1 ? 'checked' : ''}
+                onchange="Publish.toggle('${p}', 'fyp1', this.checked)">
+              <label class="form-check-label small ${s.unlockedFyp1 ? 'text-success fw-semibold' : 'text-muted'}" for="pub-fyp1-${p}">
+                ${s.unlockedFyp1 ? 'Unlocked' : 'Locked'}
+              </label>
+            </div>
+          </td>
+          <td class="text-center">
+            <div class="form-check form-switch d-flex align-items-center justify-content-center gap-2 mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="pub-fyp2-${p}" ${s.unlockedFyp2 ? 'checked' : ''}
+                onchange="Publish.toggle('${p}', 'fyp2', this.checked)">
+              <label class="form-check-label small ${s.unlockedFyp2 ? 'text-success fw-semibold' : 'text-muted'}" for="pub-fyp2-${p}">
+                ${s.unlockedFyp2 ? 'Unlocked' : 'Locked'}
+              </label>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    } catch (e) {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="3" class="text-danger text-center py-3">${escHtml(e.message || String(e))}</td></tr>`;
     }
-    const rows = this._current.map(s => `
-      <tr>
-        <td>${escHtml(s.program_name)}</td>
-        <td class="text-center">
-          <div class="form-check form-switch d-flex justify-content-center">
-            <input class="form-check-input" type="checkbox" id="pub-fyp1-${escHtml(s.program_name)}"
-              ${s.unlocked_fyp1 ? 'checked' : ''}
-              onchange="Publish.toggle('${escHtml(s.program_name).replace(/'/g,"\\'")}','FYP1',this.checked)">
-          </div>
-        </td>
-        <td class="text-center">
-          <div class="form-check form-switch d-flex justify-content-center">
-            <input class="form-check-input" type="checkbox" id="pub-fyp2-${escHtml(s.program_name)}"
-              ${s.unlocked_fyp2 ? 'checked' : ''}
-              onchange="Publish.toggle('${escHtml(s.program_name).replace(/'/g,"\\'")}','FYP2',this.checked)">
-          </div>
-        </td>
-      </tr>`).join('');
-    body.innerHTML = `
-      <table class="table table-sm table-bordered align-middle">
-        <thead class="table-success"><tr><th>Program</th><th class="text-center">FYP 1 Unlocked</th><th class="text-center">FYP 2 Unlocked</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>`;
   },
 
   async toggle(programName, type, checked) {
+    const status = document.getElementById('publish-status');
+    if (status) { status.className = 'small text-muted mt-2'; status.textContent = 'Saving…'; }
     try {
-      const res = await gsrAuth('setProgramPublish', programName, type, checked);
-      if (!res.success) { Toast.show(res.message || 'Failed to update setting.', 'error'); await this.load(); return; }
-      const entry = this._current.find(s => s.program_name === programName);
-      if (entry) entry[type === 'FYP1' ? 'unlocked_fyp1' : 'unlocked_fyp2'] = checked;
-      Toast.show(`${programName} — ${type} ${checked ? 'unlocked' : 'locked'}.`);
-    } catch (e) { Toast.show(e.message || e, 'error'); await this.load(); }
-  },
-};
-
-// ── Feedback Inbox (Admin) ────────────────────────────────────────────
-
-const FeedbackInbox = {
-  async load() {
-    const list = document.getElementById('feedback-inbox-list');
-    list.innerHTML = '<div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>';
-    try {
-      const res = await gsrAuth('getFeedbacks');
-      if (!res.success) { list.innerHTML = `<div class="text-danger p-4">${res.message}</div>`; return; }
-      const badge = document.getElementById('feedback-unread-badge');
-      if (badge) badge.classList.add('d-none');
-      if (!res.feedbacks.length) {
-        list.innerHTML = '<div class="text-center text-muted py-5"><i class="fas fa-inbox fa-2x mb-3 d-block opacity-25"></i>No feedback received yet.</div>';
-        return;
-      }
-      list.innerHTML = res.feedbacks.map(f => `
-        <div class="border-bottom p-3 ${f.isRead ? '' : 'bg-light'}">
-          <div class="d-flex justify-content-between align-items-start mb-1">
-            <div>
-              <span class="fw-semibold">${escHtml(f.name)}</span>
-              <span class="text-muted small ms-2">${escHtml(f.supervisorId)}</span>
-              ${f.program ? `<span class="badge bg-secondary ms-1" style="font-size:10px;">${escHtml(f.program)}</span>` : ''}
-            </div>
-            <span class="text-muted small text-nowrap ms-3">${new Date(f.submittedAt).toLocaleString('en-GB')}</span>
-          </div>
-          <p class="mb-0 small" style="white-space:pre-wrap;color:#374151;">${escHtml(f.message)}</p>
-        </div>`).join('');
-    } catch (e) { list.innerHTML = `<div class="text-danger p-4">Error: ${e.message}</div>`; }
-  },
-
-  async checkUnread() {
-    try {
-      const res = await gsrAuth('getUnreadFeedbackCount');
-      const badge = document.getElementById('feedback-unread-badge');
-      if (!badge) return;
-      if (res.count > 0) { badge.textContent = res.count; badge.classList.remove('d-none'); }
-      else badge.classList.add('d-none');
-    } catch { /* silent */ }
-  },
-};
-
-// ── Feedback ──────────────────────────────────────────────────────────
-
-const Feedback = {
-  async send() {
-    const msg = (document.getElementById('feedback-message').value || '').trim();
-    const errEl = document.getElementById('feedback-err');
-    const okEl  = document.getElementById('feedback-ok');
-    errEl.classList.add('d-none');
-    okEl.classList.add('d-none');
-    if (!msg) { errEl.textContent = 'Please enter a message before sending.'; errEl.classList.remove('d-none'); return; }
-
-    const btn = document.getElementById('btn-send-feedback');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width:1rem;height:1rem;border-width:.15em;vertical-align:-.125em;"></span>';
-    try {
-      const res = await gsrAuth('submitFeedback', msg);
+      // Read both current values from DOM so we always send complete state
+      const el1 = document.getElementById(`pub-fyp1-${programName}`);
+      const el2 = document.getElementById(`pub-fyp2-${programName}`);
+      const fyp1 = type === 'fyp1' ? checked : (el1 ? el1.checked : false);
+      const fyp2 = type === 'fyp2' ? checked : (el2 ? el2.checked : false);
+      const res = await gsrAuth('setProgramPublish', programName, fyp1, fyp2);
       if (!res.success) throw new Error(res.message);
-      okEl.classList.remove('d-none');
-      document.getElementById('feedback-message').value = '';
-      btn.innerHTML = '<i class="fas fa-check me-1"></i>Sent!';
-      setTimeout(() => { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane me-1"></i>Send Feedback'; }, 2500);
+      if (status) { status.className = 'small text-success mt-2'; status.textContent = `✓ ${programName} updated.`; }
+      setTimeout(() => { if (status) status.textContent = ''; }, 3000);
+      await this.load(); // refresh labels
     } catch (e) {
-      errEl.textContent = 'Error: ' + (e.message || e);
-      errEl.classList.remove('d-none');
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fas fa-paper-plane me-1"></i>Send Feedback';
+      if (status) { status.className = 'small text-danger mt-2'; status.textContent = `Error: ${e.message || e}`; }
     }
   },
 };

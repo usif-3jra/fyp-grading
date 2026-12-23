@@ -1,0 +1,2979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FYP Projects Organizer — ECE Department</title>
+  <link rel="icon" type="image/png" href="https://usif-3jra.github.io/epme-study-plan/assets/Webpage%20logo.png"/>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/fonts/fonts.css"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <!-- The FYP Management System stylesheet, so both systems look identical -->
+  <link rel="stylesheet" href="/style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+  <style>
+    /* Colours, top bar, buttons, fields and surfaces come from /theme.css. */
+    *,*::before,*::after{box-sizing:border-box;}
+    h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.02em;color:var(--heading);}
+    .mono{font-family:var(--font-mono);}
+    ::selection{background:var(--primary);color:#fff;}
+
+    .screen{display:none;}
+    .screen.active{display:block;}
+
+    /* ── Header — mirrors .app-header from the FYP dashboard ── */
+    .topbar{
+      background:linear-gradient(135deg,var(--solid) 0%,var(--solid-2) 60%,var(--solid-2) 100%);
+      color:#fff;position:sticky;top:0;z-index:1000;
+      box-shadow:0 2px 24px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.06) inset;
+      border-bottom:1px solid rgba(255,255,255,.07);
+      display:flex;align-items:center;gap:14px;padding:13px 32px;
+    }
+    .topbar-logo{height:46px;width:auto;object-fit:contain;filter:drop-shadow(0 0 8px rgba(37,99,235,.3));}
+    .topbar-sep{width:1px;height:34px;flex-shrink:0;background:rgba(255,255,255,.28);border-radius:1px;}
+    .topbar-univ{font-size:12px;opacity:.6;letter-spacing:.1em;text-transform:uppercase;}
+    .topbar-title{font-size:15px;font-weight:700;letter-spacing:-.02em;
+      background:linear-gradient(90deg,var(--surface) 0%,var(--tint-line) 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .topbar-sub{font-size:12px;color:rgba(255,255,255,.45);font-family:var(--font-mono);}
+    .topbar-name{font-size:13px;color:rgba(255,255,255,.8);margin-right:4px;}
+    .btn-topbar{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;
+      border-radius:8px;padding:6px 13px;font-size:13px;cursor:pointer;transition:all .2s;backdrop-filter:blur(6px);}
+    .btn-topbar:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35);}
+
+    .page-body{max-width:1400px;margin:0 auto;padding:24px 32px 60px;}
+    .page-heading{font-size:20px;font-weight:700;color:var(--heading);letter-spacing:-.02em;}
+    .page-sub{font-size:13px;color:var(--gray);margin-top:2px;}
+
+    /* ── Entry screens — the FYP login look ── */
+    .gate{
+      position:relative;min-height:100vh;
+      background:linear-gradient(135deg,var(--tint-2) 0%,var(--tint-2) 45%,var(--tint-2) 100%);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;
+    }
+    .gate::before{
+      content:'';position:absolute;inset:0;pointer-events:none;
+      background:
+        radial-gradient(ellipse 70% 50% at 15% 20%, rgba(37,99,235,.18) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 85% 80%, rgba(124,58,237,.12) 0%, transparent 55%),
+        radial-gradient(ellipse 30% 25% at 50% 50%, rgba(6,182,212,.10) 0%, transparent 50%);
+    }
+    .gate-card-wrap{
+      position:relative;background:var(--surface);
+      backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+      border:1px solid var(--hairline);border-radius:24px;padding:40px;
+      width:100%;max-width:540px;
+      box-shadow:0 20px 60px rgba(37,99,235,.15),0 4px 16px rgba(0,0,0,.08),inset 0 1px 0 var(--surface);
+    }
+    .gate-card-wrap.narrow{max-width:440px;}
+    .gate-logo-wrap{text-align:center;margin-bottom:22px;}
+    /* Same 86px logo as the FYP Management System login */
+    .gate-logo{height:86px;width:auto;object-fit:contain;filter:drop-shadow(0 2px 10px rgba(37,99,235,.3));}
+    .gate-title{font-size:21px;font-weight:700;color:var(--heading);text-align:center;margin-bottom:4px;letter-spacing:-.02em;}
+    .gate-sub{font-size:12px;color:var(--gray);text-align:center;margin-bottom:26px;}
+    .gate-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;}
+    .gate-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+      padding:24px 18px;text-align:center;cursor:pointer;transition:all .2s;}
+    .gate-card:hover{transform:translateY(-2px);border-color:var(--primary);
+      box-shadow:0 8px 24px rgba(37,99,235,.18);}
+    .gate-icon{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;margin:0 auto 12px;font-size:21px;}
+    .gate-icon.sup{background:var(--primary);color:#fff;}
+    .gate-icon.stu{background:var(--gold);color:var(--on-gold);}
+    .gate-card h3{font-size:15px;margin-bottom:5px;font-weight:700;}
+    .gate-card p{font-size:12px;color:var(--gray);line-height:1.5;margin:0;}
+
+    /* ── Panels & forms — the dashboard's .card-section look ── */
+    .panel{border:1px solid var(--hairline);border-radius:var(--radius-lg);
+      box-shadow:var(--shadow-sm);background:var(--surface);
+      backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:20px;transition:box-shadow .2s;}
+    .panel:hover{box-shadow:var(--shadow);}
+    .panel + .panel{margin-top:16px;}
+    .panel-title{font-size:14px;font-weight:700;color:var(--heading);margin-bottom:3px;}
+    .panel-sub{font-size:12.5px;color:var(--gray);margin-bottom:14px;}
+    .field{margin-bottom:13px;}
+    .field label{display:block;font-size:12.5px;font-weight:500;color:var(--text-2);margin-bottom:5px;}
+    .field input,.field select,.field textarea{width:100%;padding:9px 12px;border:1px solid var(--faint);border-radius:9px;
+      font-family:var(--font-body);font-size:14px;color:var(--text);background:var(--surface);transition:.15s;}
+    .field input:focus,.field select:focus{outline:none;border-color:var(--primary);
+      box-shadow:0 0 0 3px var(--blue-glow);background:var(--surface);}
+    .field .hint{font-size:12px;color:var(--slate-soft);margin-top:4px;}
+    .btn-primary{background:linear-gradient(135deg,var(--primary) 0%,var(--primary) 100%);border:none;color:#fff;
+      border-radius:10px;padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer;
+      box-shadow:0 4px 16px rgba(37,99,235,.35);transition:all .2s;}
+    .btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(37,99,235,.5);color:#fff;}
+    .btn-primary:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none;}
+    .btn-ghost{background:var(--surface);border:1px solid var(--border);color:var(--gray);
+      border-radius:9px;padding:8px 15px;font-size:13.5px;cursor:pointer;transition:all .2s;}
+    .btn-ghost:hover{border-color:var(--primary);color:var(--heading);background:var(--surface);}
+    .alert-box{border-radius:8px;padding:10px 13px;font-size:13px;margin-bottom:14px;display:none;}
+    .alert-box.err{background:var(--rust-dim);color:var(--bad);border:1px solid var(--bad-line);display:block;}
+    .alert-box.warn{background:var(--amber-dim);color:var(--warn);border:1px solid var(--warn-line);display:block;}
+    .alert-box.info{background:var(--tint);color:var(--link-strong);border:1px solid var(--tint-line);display:block;}
+    .spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);
+      border-top-color:var(--surface);border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    /* ── Cycle bar ── */
+    .cycle-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:var(--card);border:1px solid var(--line);
+      border-radius:var(--radius);padding:12px 16px;margin-top:16px;box-shadow:var(--shadow);}
+    .cycle-bit{font-size:12.5px;color:var(--slate);}
+    .cycle-bit strong{color:var(--text);font-weight:600;}
+    .phase-tag{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:600;
+      border-radius:20px;padding:4px 11px;background:var(--tint);color:var(--link-strong);}
+
+    /* ── Panel head with an action on the right ── */
+    .panel-head-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px;}
+    .panel-head-row .panel-sub{margin-bottom:0;}
+
+    /* ── Idea cards ── */
+    .idea-card{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px;
+      background:var(--surface);transition:border-color .15s;}
+    .idea-card:hover{border-color:var(--primary);}
+    .idea-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+    .idea-title{font-weight:600;font-size:13.5px;line-height:1.35;color:var(--heading);}
+    .idea-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+    .chip{font-size:12px;border-radius:20px;padding:2px 8px;background:var(--gray-lt);
+      color:var(--gray);border:1px solid var(--border);}
+    .chip.teal{background:var(--tint);color:var(--link-strong);}
+    .chip.olive{background:var(--olive-dim);color:var(--ok);}
+    .idea-desc{font-size:12.5px;color:var(--slate);line-height:1.5;margin-top:7px;
+      display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+    .idea-card.open .idea-desc,.pick.open .idea-desc{-webkit-line-clamp:unset;}
+    .more-link{font-size:12px;color:var(--link);cursor:pointer;margin-top:4px;display:inline-block;}
+    .more-link:hover{text-decoration:underline;}
+    .idea-actions{display:flex;gap:6px;flex-shrink:0;}
+    .icon-btn{background:transparent;border:1px solid var(--line);color:var(--slate);border-radius:7px;
+      width:30px;height:30px;display:grid;place-items:center;cursor:pointer;font-size:12px;transition:.15s;}
+    .icon-btn:hover{border-color:var(--slate-soft);color:var(--text);}
+    .icon-btn.danger:hover{border-color:var(--bad-fill);color:var(--bad);background:var(--rust-dim);}
+    .empty-note{text-align:center;padding:26px 16px;color:var(--slate-soft);font-size:13px;
+      border:1px dashed var(--line);border-radius:var(--radius);}
+
+    /* ── Submit bar ── */
+    .submit-bar{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line-soft);}
+    .submit-bar .field{margin-bottom:0;width:210px;}
+    .submit-spacer{flex:1;}
+
+    /* ── Colleague board ── */
+    .progress-track{height:7px;border-radius:20px;background:var(--line-soft);overflow:hidden;margin:10px 0 16px;}
+    .progress-fill{height:100%;background:var(--primary);border-radius:20px;transition:width .4s ease;}
+    .board-row{border:1px solid var(--line);border-radius:var(--radius);margin-bottom:8px;overflow:hidden;}
+    .board-head{display:flex;align-items:center;gap:11px;padding:11px 14px;cursor:pointer;background:var(--surface);transition:.15s;}
+    .board-head:hover{background:var(--surface-2);}
+    .board-head.plain{cursor:default;}
+    .board-head.plain:hover{background:var(--surface);}
+    .status-dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;flex-shrink:0;}
+    .status-dot.ok{background:var(--olive-dim);color:var(--ok);}
+    .status-dot.none{background:var(--line-soft);color:var(--slate);}
+    .status-dot.wait{background:var(--amber-dim);color:var(--warn);}
+    .board-name{font-size:13.5px;font-weight:500;flex:1;}
+    .board-name .you{font-size:12px;font-family:var(--font-mono);color:var(--link);margin-left:6px;}
+    .board-note{font-size:12px;color:var(--slate);}
+    .board-body{padding:4px 14px 12px 49px;border-top:1px solid var(--line-soft);background:var(--surface-2);}
+    .board-idea{padding:9px 0;border-bottom:1px dashed var(--line-soft);}
+    .board-idea:last-child{border-bottom:none;}
+    .board-idea .t{font-size:13px;font-weight:500;}
+    .board-idea .d{font-size:12px;color:var(--slate);line-height:1.5;margin-top:3px;}
+
+    /* ── Settings / manage strip ── */
+    .set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;}
+    .mini-note{font-size:12px;color:var(--slate);line-height:1.5;}
+    .btn-row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--line-soft);}
+    .btn-danger{background:var(--bad-fill);border:none;color:#fff;border-radius:8px;padding:10px 18px;font-size:14px;cursor:pointer;}
+    .btn-danger:hover{background:var(--bad-fill-hover);}
+    .locked-note{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:var(--slate);
+      background:var(--surface-2);border:1px dashed var(--line);border-radius:8px;padding:11px 13px;}
+
+    /* ── Assignment console ── */
+    .assign-row{display:grid;grid-template-columns:88px 60px 1fr 40px;gap:12px;align-items:center;
+      padding:11px 12px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:8px;background:var(--surface);}
+    .assign-code{font-family:var(--font-mono);font-size:13px;font-weight:600;}
+    .assign-size{font-size:12px;color:var(--slate);}
+    .assign-row select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+      font-family:var(--font-body);font-size:13px;background:var(--surface);}
+    .assign-row.done{border-color:var(--tint-line);background:var(--ok-bg);}
+    .assign-row.pub{border-color:var(--ok-fill);background:var(--olive-dim);}
+    .pref-line{grid-column:1/-1;font-size:12px;color:var(--slate-soft);padding-left:2px;}
+    .pref-line b{color:var(--slate);font-weight:600;}
+    .warn-line{grid-column:1/-1;font-size:12px;color:var(--bad);}
+    .rank-badge{font-family:var(--font-mono);font-size:12px;background:var(--tint);color:var(--link-strong);
+      border-radius:20px;padding:2px 8px;}
+
+    /* ── Ranking statistics table ── */
+    .stat-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:6px;}
+    .stat-table th{text-align:left;font-weight:600;color:var(--slate);border-bottom:1px solid var(--line);
+      padding:7px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;}
+    .stat-table td{padding:7px 8px;border-bottom:1px solid var(--line-soft);vertical-align:middle;}
+    .stat-table th.n,.stat-table td.n{text-align:center;width:44px;}
+    .stat-table tr:hover td{background:var(--surface-2);}
+    /* The project column stays visible while many group columns scroll */
+    .stat-table th.sticky-col,.stat-table td.sticky-col{position:sticky;left:0;background:var(--surface);
+      min-width:230px;box-shadow:1px 0 0 var(--line);}
+    .stat-table tr:hover td.sticky-col{background:var(--surface-2);}
+    .stat-title{font-weight:600;}
+    .stat-sup{font-size:12px;color:var(--slate);}
+    .cnt{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:6px;
+      font-family:var(--font-mono);font-size:12px;font-weight:600;}
+    .cnt.zero{color:var(--slate-soft);background:transparent;}
+    .cnt.first{background:var(--primary);color:#fff;}
+    .cnt.some{background:var(--tint);color:var(--link-strong);}
+
+    /* ── Own-idea supervisor picker ── */
+    .own-sup-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+      background:var(--olive-dim);border:1px solid var(--ok-line);border-radius:8px;padding:7px 10px;margin-top:4px;}
+    .own-sup-label{font-size:12px;font-weight:600;color:var(--ok);}
+    .own-sup-row select{padding:6px 9px;border:1px solid var(--line);border-radius:7px;
+      font-family:var(--font-body);font-size:12.5px;background:var(--surface);min-width:230px;}
+
+    /* ── Report block ── */
+    .report{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:14px;background:var(--surface-2);}
+    .report h5{font-family:var(--font-body);font-size:13px;font-weight:700;margin-bottom:7px;}
+    .report ul{margin:0 0 12px 18px;}
+    .report li{font-size:12.5px;line-height:1.6;}
+    .report li.block{color:var(--bad);}
+    .report li.warn{color:var(--warn);}
+    .report li.ok{color:var(--ok);}
+
+    /* ── Student group & ranking ── */
+    .member-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);
+      border-radius:8px;margin-bottom:7px;}
+    .member-row .nm{flex:1;font-size:13.5px;}
+    .member-row .sid{font-family:var(--font-mono);font-size:12px;color:var(--slate);}
+    .rank-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+    @media (max-width:760px){ .rank-cols{grid-template-columns:1fr;} .assign-row{grid-template-columns:1fr;} }
+    .rank-col h5{font-family:var(--font-body);font-size:12.5px;font-weight:700;color:var(--ink-soft);
+      text-transform:uppercase;letter-spacing:.04em;margin-bottom:9px;}
+    .pick{border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:6px;
+      background:var(--surface);display:flex;align-items:flex-start;gap:9px;}
+    .pick .body{flex:1;}
+    .pick .t{font-size:13.5px;font-weight:600;line-height:1.35;}
+    .pick .s{font-size:12px;color:var(--slate);margin-top:2px;}
+    .pick .num{width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;
+      font-weight:700;display:grid;place-items:center;flex-shrink:0;font-family:var(--font-mono);}
+    .pick.avail{cursor:pointer;transition:.14s;}
+    .pick.avail:hover{border-color:var(--primary);background:var(--ok-bg);}
+    .pick .mv{display:flex;flex-direction:column;gap:2px;}
+    .mv button{background:transparent;border:1px solid var(--line);border-radius:5px;width:22px;height:19px;
+      cursor:pointer;color:var(--slate);font-size:12px;line-height:1;padding:0;}
+    .mv button:hover{border-color:var(--slate-soft);color:var(--text);}
+    .size-warn{font-size:12px;color:var(--warn);margin-top:3px;}
+    .hist{border-left:2px solid var(--line);padding-left:13px;margin-top:4px;}
+    .hist-item{padding:7px 0;border-bottom:1px dashed var(--line-soft);}
+    .hist-item:last-child{border-bottom:none;}
+    .hist-who{font-size:12.5px;font-weight:600;}
+    .hist-when{font-size:12px;color:var(--slate-soft);}
+    .hist-what{font-size:12px;color:var(--slate);margin-top:2px;line-height:1.5;}
+    .alloc-card{border:1px solid var(--ok-fill);background:var(--olive-dim);border-radius:var(--radius);padding:18px;}
+    .alloc-card .t{font-size:16px;font-weight:700;font-family:var(--font-display);}
+    .alloc-card .s{font-size:12.5px;color:var(--ok);margin-top:4px;}
+
+    .cgpa-chip{font-family:var(--font-mono);font-size:12px;font-weight:600;background:var(--tint-2);
+      color:var(--link);border-radius:20px;padding:2px 9px;flex-shrink:0;border:none;}
+    .cgpa-chip.missing{background:var(--warn-bg);color:var(--warn-strong);border:1px dashed var(--warn-fill);}
+    button.cgpa-chip.missing{cursor:pointer;}
+    button.cgpa-chip.missing:hover{background:var(--warn-line);}
+    .optional-tag{display:inline-block;font-size:12px;font-weight:700;font-family:var(--font-mono);
+      letter-spacing:.05em;background:var(--warn-bg);color:var(--warn-strong);border-radius:20px;padding:2px 8px;margin-right:6px;}
+    .cap-help{color:var(--link);font-size:12px;margin-left:4px;cursor:help;}
+    .cap-help:hover{color:var(--link);}
+
+    /* ── Admin deadline rows ── */
+    .admin-cycle{border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:10px;
+      background:var(--surface);}
+    .admin-cycle-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:11px;}
+    .admin-cycle-name{font-size:13px;font-weight:700;color:var(--heading);margin-right:4px;}
+    .alert-box.ok{background:var(--ok-bg);color:var(--ok-strong);border:1px solid var(--ok-line);display:block;}
+
+    /* ── Admin directory ── */
+    .dir-campus-section{margin-bottom:22px;}
+    .dir-campus-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+      background:linear-gradient(135deg,var(--solid) 0%,var(--solid-2) 100%);color:#fff;
+      border-radius:12px;padding:11px 16px;margin-bottom:11px;font-size:14px;font-weight:700;}
+    .dir-campus-counts{font-size:12px;font-weight:500;color:rgba(255,255,255,.75);
+      font-family:var(--font-mono);}
+    .dir-campus{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;
+      background:var(--surface);}
+    .dir-campus-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:9px;}
+    .dir-campus-name{font-size:13px;font-weight:700;color:var(--heading);margin-right:4px;}
+    .dir-toggle{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--gray);
+      cursor:pointer;padding:7px 0;border-top:1px solid var(--line-soft);}
+    .dir-toggle:hover{color:var(--heading);}
+    .dir-toggle i{width:10px;font-size:12px;}
+    .dir-inner{padding:4px 0 8px 18px;}
+    .dir-group{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--surface);}
+    .dir-group-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+    /* table-layout:fixed keeps the ID, CGPA and email columns in the same
+       place in every group — without it each table sizes its own columns and
+       a long student name shifts everything after it. */
+    .dir-table-wrap{overflow-x:auto;}
+    .dir-table{width:100%;min-width:520px;border-collapse:collapse;font-size:12.5px;table-layout:fixed;}
+    .dir-table col.c-name {width:auto;}
+    .dir-table col.c-id   {width:112px;}
+    .dir-table col.c-cgpa {width:78px;}
+    .dir-table col.c-email{width:210px;}
+    .dir-table th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;
+      color:var(--slate-soft);font-weight:600;border-bottom:1px solid var(--line);padding:4px 6px;}
+    .dir-table td{padding:5px 6px;border-bottom:1px solid var(--line-soft);
+      overflow-wrap:anywhere;vertical-align:top;}
+    .dir-table tr:last-child td{border-bottom:none;}
+    .dir-table td.n,.dir-table th.n{text-align:center;}
+    .dir-email{color:var(--gray);font-size:12px;}
+    .dir-own{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--olive-dim);border:1px solid var(--ok-line);}
+    .dir-own .t{font-size:12.5px;font-weight:600;color:var(--ok);}
+    .dir-own .d{font-size:12px;color:var(--ok);margin-top:3px;line-height:1.5;}
+    .dir-idea{padding:7px 0;border-bottom:1px dashed var(--line-soft);}
+    .dir-idea:last-child{border-bottom:none;}
+    .dir-idea .t{font-size:12.5px;font-weight:600;display:flex;gap:7px;align-items:flex-start;}
+    .dir-idea .d{font-size:12px;color:var(--gray);line-height:1.5;margin-top:3px;margin-left:25px;}
+    .dir-idea .pn{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:5px;
+      background:var(--solid);color:#fff;font-size:12px;font-family:var(--font-mono);flex-shrink:0;}
+    .chip.olive{background:var(--olive-dim);color:var(--ok);border-color:var(--ok-line);}
+
+    /* ── Share / QR ── */
+    .share-row{display:flex;justify-content:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--line-soft);}
+    #qrcode{display:flex;justify-content:center;padding:16px;background:var(--surface);border:1px solid var(--border);
+      border-radius:14px;margin-bottom:14px;}
+    #qrcode canvas,#qrcode img{display:block;}
+    .link-box{display:flex;gap:8px;}
+    .link-box input{flex:1;padding:9px 12px;border:1px solid var(--faint);border-radius:9px;
+      font-family:var(--font-mono);font-size:12px;color:var(--text);background:var(--gray-lt);}
+
+    /* ── Creator badge ── */
+    .owner-tag{font-size:12px;font-weight:700;font-family:var(--font-mono);letter-spacing:.04em;
+      background:var(--tint-2);color:var(--link-strong);border-radius:20px;padding:2px 8px;margin-left:6px;}
+    .readonly-note{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:var(--gray);
+      background:var(--gray-lt);border:1px dashed var(--border);border-radius:10px;padding:11px 13px;margin-top:12px;}
+
+    /* ── Capacity-blocked project ── */
+    .pick.blocked{opacity:.55;cursor:not-allowed;background:var(--gray-lt);}
+    .pick.blocked:hover{border-color:var(--border);background:var(--gray-lt);}
+    .cap-note{font-size:12px;color:var(--warn);margin-top:3px;}
+    .cap-chip{font-size:12px;font-family:var(--font-mono);background:var(--warn-bg);color:var(--warn-strong);
+      border-radius:20px;padding:2px 8px;margin-left:6px;}
+
+    /* ── Modal ── */
+    .modal-back{position:fixed;inset:0;background:rgba(16,24,38,.45);display:none;align-items:flex-start;
+      justify-content:center;padding:40px 18px;overflow-y:auto;z-index:50;}
+    .modal-back.open{display:flex;}
+    .modal-card{background:var(--card);border-radius:var(--radius);box-shadow:0 20px 60px rgba(16,24,38,.25);
+      width:100%;max-width:560px;padding:24px;}
+    .modal-card h3{font-size:18px;margin-bottom:16px;}
+    .modal-foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px;}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-family:var(--font-body);
+      font-size:14px;color:var(--text);resize:vertical;min-height:78px;}
+    textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--tint);}
+
+    .id-chip{display:inline-flex;align-items:center;gap:7px;background:var(--tint);color:var(--link-strong);
+      border-radius:20px;padding:5px 13px;font-size:12.5px;font-weight:500;}
+    .back-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--slate);
+      text-decoration:none;margin-top:18px;cursor:pointer;}
+    .back-link:hover{color:var(--text);}
+  </style>
+<link rel="stylesheet" href="/theme.css"/>
+</head>
+<body data-app="organizer">
+
+<!-- ═══ GATE — choose supervisor or student ═════════════════════════════════ -->
+<div id="scr-gate" class="screen active">
+  <div class="gate">
+    <div class="gate-card-wrap">
+      <div class="gate-logo-wrap">
+        <img src="https://usif-3jra.github.io/epme-study-plan/assets/logo_ECE.png"
+             alt="University Logo" class="gate-logo" onerror="this.style.display='none'"/>
+      </div>
+      <div class="gate-title">FYP Projects Organizer</div>
+      <div class="gate-sub">Please choose how you are signing in</div>
+      <div class="gate-cards">
+        <div class="gate-card" onclick="showScreen('suplogin')">
+          <div class="gate-icon sup"><i class="fas fa-chalkboard-user"></i></div>
+          <h3>Supervisor</h3>
+          <p>Sign in with your FYP system ID to add your project ideas.</p>
+        </div>
+        <div class="gate-card" onclick="Student.openEntry()">
+          <div class="gate-icon stu"><i class="fas fa-user-graduate"></i></div>
+          <h3>Student</h3>
+          <p>Enter your name and ID to form your group and rank the projects.</p>
+        </div>
+      </div>
+      <div class="share-row">
+        <button class="btn-ghost" onclick="Share.open()">
+          <i class="fas fa-qrcode me-1"></i>Share this page
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ADD A TEAMMATE ══════════════════════════════════════════════════════ -->
+<div class="modal-back" id="member-modal">
+  <div class="modal-card" style="max-width:430px;">
+    <h3>Add a Teammate</h3>
+    <div id="am-err" class="alert-box"></div>
+    <div class="field">
+      <label for="am-name">Full name <span style="color:var(--bad)">*</span></label>
+      <input type="text" id="am-name" placeholder="e.g. Sara Khoury"/>
+    </div>
+    <div class="field">
+      <label for="am-id">Student ID <span style="color:var(--bad)">*</span></label>
+      <input type="text" id="am-id" class="mono" maxlength="9" placeholder="20xxxxxxx"/>
+    </div>
+    <div class="field">
+      <label for="am-cgpa">CGPA <span style="color:var(--bad)">*</span></label>
+      <input type="text" id="am-cgpa" class="mono" maxlength="4" inputmode="decimal" placeholder="e.g. 3.25"/>
+      <div class="hint">Out of 4.00, to two decimal places.</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="Group.closeAdd()">Cancel</button>
+      <button class="btn-primary" id="btn-am-save" onclick="Group.confirmAdd()">Add to group</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FILL IN A MISSING CGPA ══════════════════════════════════════════════ -->
+<div class="modal-back" id="cgpa-modal">
+  <div class="modal-card" style="max-width:380px;">
+    <h3>Add CGPA</h3>
+    <div class="panel-sub" id="cg-who"></div>
+    <div id="cg-err" class="alert-box"></div>
+    <div class="field">
+      <label for="cg-value">CGPA <span style="color:var(--bad)">*</span></label>
+      <input type="text" id="cg-value" class="mono" maxlength="4" inputmode="decimal" placeholder="e.g. 3.25"/>
+      <div class="hint">Out of 4.00, to two decimal places.</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="Group.closeCgpa()">Cancel</button>
+      <button class="btn-primary" id="btn-cg-save" onclick="Group.saveCgpa()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ GROUP'S OWN IDEA ════════════════════════════════════════════════════ -->
+<div class="modal-back" id="ouridea-modal">
+  <div class="modal-card">
+    <h3>Your Group's Project Idea</h3>
+    <div class="readonly-note" style="margin-top:0;margin-bottom:16px;">
+      <i class="fas fa-circle-info" style="margin-top:2px;color:var(--icon);"></i>
+      <span>This is completely optional. It does not replace ranking the supervisors' projects —
+        your group still orders that list as normal. A supervisor may pick this idea up if it
+        suits them.</span>
+    </div>
+    <div id="oi-err" class="alert-box"></div>
+    <div class="field">
+      <label for="oi-title">Project title</label>
+      <input type="text" id="oi-title" maxlength="160" placeholder="e.g. Solar-Powered Water Purification Unit"/>
+    </div>
+    <div class="field">
+      <label for="oi-desc">Short description</label>
+      <textarea id="oi-desc" maxlength="1200" placeholder="In a few sentences: what you want to build or study, and why."></textarea>
+      <div class="hint">A short answer is enough — a few sentences.</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" id="btn-oi-remove" onclick="OurIdea.remove()" style="margin-right:auto;color:var(--bad);border-color:var(--bad-line);">Remove idea</button>
+      <button class="btn-ghost" onclick="OurIdea.closeForm()">Cancel</button>
+      <button class="btn-primary" id="btn-oi-save" onclick="OurIdea.save()">Save idea</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SHARE — QR code and link ════════════════════════════════════════════ -->
+<div class="modal-back" id="share-modal">
+  <div class="modal-card" style="max-width:420px;text-align:center;">
+    <h3>FYP Projects Organizer</h3>
+    <p class="panel-sub" style="text-align:center;">Scan the code or copy the link to share with students.</p>
+    <div id="qrcode"></div>
+    <div class="link-box">
+      <input type="text" id="share-url" readonly onclick="this.select()"/>
+      <button class="btn-ghost" onclick="Share.copy()" id="btn-copy">Copy</button>
+    </div>
+    <div class="modal-foot" style="justify-content:center;">
+      <button class="btn-ghost" onclick="Share.download()"><i class="fas fa-download me-1"></i>Save QR image</button>
+      <button class="btn-primary" onclick="Share.close()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SUPERVISOR LOGIN ════════════════════════════════════════════════════ -->
+<div id="scr-suplogin" class="screen">
+  <div class="gate">
+    <div class="gate-card-wrap narrow">
+      <div class="gate-logo-wrap">
+        <img src="https://usif-3jra.github.io/epme-study-plan/assets/logo_ECE.png"
+             alt="University Logo" class="gate-logo" onerror="this.style.display='none'"/>
+      </div>
+      <div class="gate-title">FYP Projects Organizer</div>
+      <div class="gate-sub">Supervisor Portal — Please sign in to continue</div>
+      <div id="login-err" class="alert-box"></div>
+      <div class="field">
+        <label for="inp-id">Supervisor ID</label>
+        <input type="text" id="inp-id" placeholder="e.g. F20170170" autocomplete="username"
+               onkeydown="if(event.key==='Enter')Auth.login()"/>
+      </div>
+      <div class="field">
+        <label for="inp-pw">Password</label>
+        <input type="password" id="inp-pw" placeholder="Enter your password" autocomplete="current-password"
+               onkeydown="if(event.key==='Enter')Auth.login()"/>
+      </div>
+      <button class="btn-primary w-100" id="btn-login" onclick="Auth.login()" style="height:48px;">
+        <span id="login-label">Sign In</span>
+      </button>
+      <div class="share-row">
+        <a class="back-link" onclick="showScreen('gate')"><i class="fas fa-arrow-left"></i> Back</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SUPERVISOR HOME ═════════════════════════════════════════════════════ -->
+<div id="scr-suphome" class="screen">
+  <div class="topbar">
+    <img src="/logo_w.png" alt="University Logo"
+         class="topbar-logo" onerror="this.style.display='none'"/>
+    <div class="topbar-sep"></div>
+    <div style="flex:1">
+      <div class="topbar-univ">Beirut Arab University</div>
+      <div class="topbar-title">FYP Projects Organizer</div>
+      <span class="topbar-sub">v05-23-12-2026 R09</span>
+    </div>
+    <span class="topbar-name" id="sup-name"></span>
+    <button class="btn-topbar" onclick="Auth.logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+  </div>
+  <div class="page-body">
+    <div class="page-heading">Welcome, <span id="sup-greet"></span></div>
+    <div class="page-sub" id="sup-context"></div>
+
+    <div id="campus-warn" class="alert-box" style="margin-top:16px;"></div>
+
+    <div id="sup-content" style="display:none;">
+      <div class="cycle-bar" id="cycle-bar">
+        <span class="cycle-bit"><i class="fas fa-calendar-days" style="color:var(--slate-soft)"></i>
+          <strong id="cyc-term"></strong></span>
+        <span class="cycle-bit"><i class="fas fa-graduation-cap" style="color:var(--slate-soft)"></i>
+          <strong id="cyc-prog"></strong></span>
+        <span class="cycle-bit"><i class="fas fa-location-dot" style="color:var(--slate-soft)"></i>
+          <strong id="cyc-campus"></strong></span>
+        <span class="phase-tag" id="cyc-phase"></span>
+      </div>
+
+      <!-- ── My ideas ── -->
+      <div class="panel" id="panel-myideas" style="margin-top:18px;">
+        <div class="panel-head-row">
+          <div>
+            <div class="panel-title">Your Project Ideas</div>
+            <div class="panel-sub" id="ideas-sub"></div>
+          </div>
+          <button class="btn-primary" id="btn-add-idea" onclick="Ideas.openForm()">
+            <i class="fas fa-plus me-1"></i> Add Idea
+          </button>
+        </div>
+        <div id="ideas-status" class="alert-box"></div>
+        <div id="ideas-list"></div>
+        <div class="submit-bar" id="submit-bar">
+          <div class="field">
+            <label for="cap-input">
+              Groups you can supervise
+              <i class="fas fa-circle-question cap-help"
+                 title="How many student groups you are willing to take in total this semester — not how many ideas you posted. If you offer 3 projects but set this to 1, each group may pick only 1 of your projects, and you will be assigned at most 1 group."></i>
+            </label>
+            <input type="number" id="cap-input" min="1" max="10" value="1"/>
+            <div class="hint">Default is 1. Raise it only if you can take more than one group.</div>
+          </div>
+          <div class="submit-spacer"></div>
+          <button class="btn-ghost" id="btn-none" onclick="Ideas.declareNone()">I have no ideas this semester</button>
+          <button class="btn-primary" id="btn-submit" onclick="Ideas.submit()">Submit my ideas</button>
+          <button class="btn-ghost" id="btn-reopen" onclick="Ideas.reopen()" style="display:none;">Reopen for editing</button>
+        </div>
+      </div>
+
+      <!-- ── Colleague board ── -->
+      <div class="panel" id="panel-board">
+        <div class="panel-title">Submission Status</div>
+        <div class="panel-sub" id="board-progress">Loading…</div>
+        <div class="progress-track"><div class="progress-fill" id="board-bar" style="width:0%"></div></div>
+        <div id="board-list"></div>
+      </div>
+
+      <!-- ── Student groups (visible before you submit your own ideas) ── -->
+      <div class="panel" id="panel-stugroups">
+        <div class="panel-head-row">
+          <div>
+            <div class="panel-title">Student Groups</div>
+            <div class="panel-sub" id="stugroups-sub">Loading…</div>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn-ghost" onclick="StuGroups.print()"><i class="fas fa-file-pdf me-1"></i>Print / download</button>
+            <button class="btn-ghost" onclick="StuGroups.load()"><i class="fas fa-rotate me-1"></i>Refresh</button>
+          </div>
+        </div>
+        <div id="stugroups-list"></div>
+      </div>
+
+      <!-- ── Deadlines, phase & publishing ── -->
+      <div class="panel" id="panel-manage">
+        <div class="panel-title">Deadlines &amp; Programme Control</div>
+        <div class="panel-sub" id="manage-sub"></div>
+        <div id="manage-msg" class="alert-box"></div>
+        <div id="manage-body">
+          <div class="set-grid">
+            <div class="field">
+              <label for="dl-ideas">Idea submission deadline</label>
+              <input type="datetime-local" id="dl-ideas"/>
+            </div>
+            <div class="field">
+              <label for="dl-rank">Student ranking deadline</label>
+              <input type="datetime-local" id="dl-rank"/>
+            </div>
+            <div class="field">
+              <label for="gs-min">Minimum group size</label>
+              <input type="number" id="gs-min" min="1" max="6"/>
+            </div>
+            <div class="field">
+              <label for="gs-max">Maximum group size</label>
+              <input type="number" id="gs-max" min="1" max="6"/>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-ghost" onclick="Settings.saveDeadlines()">Save deadlines &amp; sizes</button>
+            <div class="submit-spacer"></div>
+            <span class="mini-note" id="phase-note"></span>
+            <button class="btn-ghost" id="btn-print-list" onclick="PrintList.open()" style="display:none;">
+              <i class="fas fa-file-pdf me-1"></i>Print project list
+            </button>
+            <button class="btn-ghost" id="btn-close-ranking" onclick="Settings.setPhase('RANKING_CLOSED')" style="display:none;">Close ranking</button>
+            <button class="btn-ghost" id="btn-reopen-ranking" onclick="Settings.setPhase('RANKING_OPEN')" style="display:none;">Reopen ranking</button>
+          </div>
+        </div>
+        <div id="manage-locked" class="locked-note" style="display:none;">
+          <i class="fas fa-lock" style="margin-top:2px;"></i>
+          <span id="manage-locked-text"></span>
+        </div>
+      </div>
+
+      <!-- ── Assignment console ── -->
+      <div class="panel" id="panel-assign" style="display:none;">
+        <div class="panel-head-row">
+          <div>
+            <div class="panel-title">Project Assignment</div>
+            <div class="panel-sub" id="assign-sub"></div>
+          </div>
+          <button class="btn-ghost" onclick="Assign.load()"><i class="fas fa-rotate me-1"></i>Refresh</button>
+        </div>
+        <div id="assign-msg" class="alert-box"></div>
+
+        <!-- How the groups ranked each project, before any assignment is made -->
+        <div id="stats-wrap">
+          <div class="panel-title" style="font-size:14px;margin-top:4px;">How the groups ranked each project</div>
+          <div class="panel-sub" id="stats-sub"></div>
+          <div style="overflow-x:auto;"><table class="stat-table" id="stats-table"></table></div>
+        </div>
+
+        <div class="panel-title" style="font-size:14px;margin-top:22px;">Assign a project to each group</div>
+        <div class="panel-sub">Groups are shown by code only — student names stay hidden until the allocation is published.</div>
+        <!-- Capacity warnings sit here, next to the rows that cause them -->
+        <div id="assign-warn" class="alert-box"></div>
+        <div id="assign-list"></div>
+        <div id="assign-report"></div>
+        <div class="btn-row" id="assign-actions">
+          <button class="btn-ghost" onclick="Assign.dryRun()"><i class="fas fa-clipboard-check me-1"></i>Run pre-flight check</button>
+          <div class="submit-spacer"></div>
+          <button class="btn-primary" id="btn-publish-alloc" onclick="Assign.publish()" disabled>
+            Publish to FYP System
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Admin: who may set deadlines ── -->
+      <div class="panel" id="panel-admin" style="display:none;">
+        <div class="panel-title">Admin — Deadline Control</div>
+        <div class="panel-sub">Set the deadlines for any programme and campus, and choose who else may change them.</div>
+        <div id="admin-msg" class="alert-box"></div>
+        <div id="admin-list"></div>
+      </div>
+
+      <!-- ── Admin: everything, across every programme ── -->
+      <div class="panel" id="panel-directory" style="display:none;">
+        <div class="panel-head-row">
+          <div>
+            <div class="panel-title">Admin — All Groups &amp; Project Ideas</div>
+            <div class="panel-sub" id="dir-sub">Loading…</div>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn-ghost" onclick="Directory.print()"><i class="fas fa-file-pdf me-1"></i>Print</button>
+            <button class="btn-ghost" onclick="Directory.load()"><i class="fas fa-rotate me-1"></i>Refresh</button>
+          </div>
+        </div>
+        <div id="dir-msg" class="alert-box"></div>
+        <div id="dir-body"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ IDEA FORM MODAL ═════════════════════════════════════════════════════ -->
+<div class="modal-back" id="idea-modal">
+  <div class="modal-card">
+    <h3 id="idea-modal-title">Add Project Idea</h3>
+    <div id="idea-err" class="alert-box"></div>
+    <div class="field">
+      <label for="f-title">Project Title</label>
+      <input type="text" id="f-title" placeholder="e.g. Fault-Tolerant DC-DC Converter for EV Charging"/>
+      <div class="hint">Must be unique across your program this semester.</div>
+    </div>
+    <div class="field">
+      <label for="f-field">Field / Area</label>
+      <input type="text" id="f-field" list="field-list" placeholder="e.g. Power Electronics"/>
+      <datalist id="field-list">
+        <option>Power Electronics</option><option>Renewable Energy</option><option>Power Systems</option>
+        <option>Control Systems</option><option>Embedded Systems</option><option>Communications</option>
+        <option>Signal Processing</option><option>Machine Learning / AI</option><option>Robotics</option>
+        <option>Biomedical Instrumentation</option><option>Networks</option><option>Software / Web</option>
+      </datalist>
+    </div>
+    <div class="field">
+      <label for="f-desc">Description</label>
+      <textarea id="f-desc" placeholder="What the project is about, what the students will build or investigate, and the expected outcome."></textarea>
+      <div class="hint">Students rank projects from this text — give them enough to judge it.</div>
+    </div>
+    <div class="field">
+      <label for="f-prereq">Required Background <span style="font-weight:400;color:var(--slate-soft)">(optional)</span></label>
+      <input type="text" id="f-prereq" placeholder="e.g. Power Electronics course, MATLAB/Simulink"/>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="f-min">Minimum Students</label>
+        <input type="number" id="f-min" min="1" max="6" value="2"/>
+      </div>
+      <div class="field">
+        <label for="f-max">Maximum Students</label>
+        <input type="number" id="f-max" min="1" max="6" value="4"/>
+      </div>
+    </div>
+    <div class="field">
+      <label for="f-co">Co-Supervisor <span style="font-weight:400;color:var(--slate-soft)">(optional)</span></label>
+      <select id="f-co"><option value="">— None —</option></select>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="Ideas.closeForm()">Cancel</button>
+      <button class="btn-primary" id="btn-save-idea" onclick="Ideas.save()">Save Idea</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ STUDENT ENTRY ═══════════════════════════════════════════════════════ -->
+<div id="scr-stuentry" class="screen">
+  <div class="gate">
+    <div class="gate-card-wrap narrow">
+      <div class="gate-logo-wrap">
+        <img src="https://usif-3jra.github.io/epme-study-plan/assets/logo_ECE.png"
+             alt="University Logo" class="gate-logo" onerror="this.style.display='none'"/>
+      </div>
+      <div class="gate-title">FYP Projects Organizer</div>
+      <div class="gate-sub">Student Access — enter your details as they appear in your records</div>
+      <div id="stu-err" class="alert-box"></div>
+      <div class="field">
+        <label for="stu-program">Program</label>
+        <select id="stu-program"><option value="">Loading…</option></select>
+      </div>
+      <div class="field">
+        <label for="stu-campus">Campus</label>
+        <select id="stu-campus">
+          <option value="">— Select your campus —</option>
+          <option value="Debbieh">Debbieh</option>
+          <option value="Tripoli">Tripoli</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="stu-name">Full Name</label>
+        <input type="text" id="stu-name" placeholder="e.g. Ahmad Khaled Mansour"/>
+        <div class="hint">Your full name as registered — first and family name at minimum.</div>
+      </div>
+      <div class="field">
+        <label for="stu-id">Student ID</label>
+        <input type="text" id="stu-id" class="mono" placeholder="20xxxxxxx" maxlength="9"
+               onkeydown="if(event.key==='Enter')Student.submitEntry()"/>
+        <div class="hint">9 digits starting with 20 — the same ID used across the FYP system.</div>
+      </div>
+      <button class="btn-primary w-100" onclick="Student.submitEntry()" style="height:48px;">Continue</button>
+      <div class="share-row">
+        <a class="back-link" onclick="showScreen('gate')"><i class="fas fa-arrow-left"></i> Back</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ STUDENT HOME ════════════════════════════════════════════════════════ -->
+<div id="scr-stuhome" class="screen">
+  <div class="topbar">
+    <img src="/logo_w.png" alt="University Logo"
+         class="topbar-logo" onerror="this.style.display='none'"/>
+    <div class="topbar-sep"></div>
+    <div style="flex:1">
+      <div class="topbar-univ">Beirut Arab University</div>
+      <div class="topbar-title">FYP Projects Organizer</div>
+      <span class="topbar-sub">v05-23-12-2026 R09</span>
+    </div>
+    <span class="topbar-name" id="stu-topname"></span>
+    <button class="btn-topbar" onclick="Student.exit()"><i class="fas fa-arrow-right-from-bracket"></i> Exit</button>
+  </div>
+  <div class="page-body">
+    <div class="page-heading">Hello, <span id="stu-greet"></span></div>
+    <div class="page-sub" id="stu-context"></div>
+    <div style="margin-top:12px;"><span class="id-chip"><i class="fas fa-id-card"></i><span id="stu-idchip"></span></span></div>
+
+    <div id="stu-msg" class="alert-box" style="margin-top:16px;"></div>
+
+    <!-- Create a group (shown when the student has none) -->
+    <div class="panel" id="panel-newgroup" style="margin-top:18px;display:none;">
+      <div class="panel-title">Create Your Group</div>
+      <div class="panel-sub" id="newgroup-sub"></div>
+      <div id="newgroup-err" class="alert-box"></div>
+      <div class="field">
+        <label>You</label>
+        <div class="member-row">
+          <i class="fas fa-user" style="color:var(--slate-soft)"></i>
+          <span class="nm" id="ng-me-name"></span>
+          <span class="sid" id="ng-me-id"></span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="ng-me-cgpa">Your CGPA <span style="color:var(--bad)">*</span></label>
+        <input type="text" id="ng-me-cgpa" class="mono" inputmode="decimal" placeholder="e.g. 3.25" maxlength="4"/>
+        <div class="hint">Out of 4.00, to two decimal places.</div>
+      </div>
+      <div class="field">
+        <label for="ng-email">Your email <span style="color:var(--bad)">*</span></label>
+        <input type="email" id="ng-email" placeholder="you@student.bau.edu.lb"/>
+        <div class="hint">Required. You will be notified here when your project is assigned, and again
+          from the FYP grading portal when the week-14 report is due.</div>
+      </div>
+      <div class="field">
+        <label>Your teammates <span style="font-weight:400;color:var(--slate-soft)">(optional — leave blank to work alone)</span></label>
+        <div class="hint" style="margin:0 0 7px 0;">For each teammate you do add, full name, student ID and CGPA are all required.</div>
+        <div id="ng-members"></div>
+        <button class="btn-ghost" onclick="Group.addMemberRow()" style="margin-top:6px;">
+          <i class="fas fa-plus me-1"></i>Add a teammate
+        </button>
+      </div>
+      <div class="btn-row">
+        <div class="submit-spacer"></div>
+        <button class="btn-primary" id="btn-create-group" onclick="Group.create()">Create group</button>
+      </div>
+    </div>
+
+    <!-- Existing group -->
+    <div id="group-wrap" style="display:none;">
+      <div class="panel" style="margin-top:18px;">
+        <div class="panel-head-row">
+          <div>
+            <div class="panel-title">Your Group <span class="rank-badge" id="grp-code"></span></div>
+            <div class="panel-sub" id="grp-sub"></div>
+          </div>
+          <button class="btn-ghost" onclick="Group.load()"><i class="fas fa-rotate me-1"></i>Refresh</button>
+        </div>
+        <div id="grp-msg" class="alert-box"></div>
+        <div id="grp-members"></div>
+        <div class="btn-row" id="grp-owner-actions">
+          <button class="btn-ghost" id="btn-add-member" onclick="Group.promptAdd()">
+            <i class="fas fa-user-plus me-1"></i>Add a teammate
+          </button>
+          <div class="submit-spacer"></div>
+          <button class="btn-ghost" onclick="Group.deleteGroup()" style="color:var(--bad);border-color:var(--bad-line);">
+            Delete this group
+          </button>
+        </div>
+        <div class="readonly-note" id="grp-readonly" style="display:none;">
+          <i class="fas fa-circle-info" style="margin-top:2px;color:var(--icon);"></i>
+          <span id="grp-readonly-text"></span>
+        </div>
+      </div>
+
+      <!-- Optional: the group's own project idea -->
+      <div class="panel" id="panel-ouridea">
+        <div class="panel-head-row">
+          <div>
+            <div class="panel-title">Do you already have a project idea of your own?</div>
+            <div class="panel-sub">
+              <span class="optional-tag">OPTIONAL</span>
+              Most groups leave this empty and simply choose from the supervisors' list.
+              Fill it in only if your group has its own idea you would like to propose.
+            </div>
+          </div>
+          <button class="btn-primary" id="btn-our-idea" onclick="OurIdea.openForm()">
+            <i class="fas fa-lightbulb me-1"></i><span id="our-idea-btn-label">Add our project idea</span>
+          </button>
+        </div>
+        <div id="our-idea-msg" class="alert-box"></div>
+        <div id="our-idea-body"></div>
+      </div>
+
+      <!-- Assigned project (after publication) -->
+      <div class="panel" id="panel-alloc" style="display:none;">
+        <div class="panel-title">Your Assigned Project</div>
+        <div class="panel-sub">The department has finalised the project allocation.</div>
+        <div class="alloc-card">
+          <div class="t" id="alloc-title"></div>
+          <div class="s" id="alloc-sup"></div>
+          <div class="idea-desc" id="alloc-desc" style="color:var(--ok);"></div>
+        </div>
+      </div>
+
+      <!-- Ranking -->
+      <div class="panel" id="panel-rank">
+        <div class="panel-head-row">
+          <div>
+            <div class="panel-title">Project Preferences</div>
+            <div class="panel-sub" id="rank-sub"></div>
+          </div>
+          <button class="btn-primary" id="btn-save-rank" onclick="Rank.save()">Save our choices</button>
+        </div>
+        <div id="rank-msg" class="alert-box"></div>
+        <div class="rank-cols">
+          <div class="rank-col">
+            <h5>Your ranked choices</h5>
+            <div id="rank-chosen"></div>
+          </div>
+          <div class="rank-col">
+            <h5>Available projects</h5>
+            <div id="rank-available"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="panel">
+        <div class="panel-title">Change History</div>
+        <div class="panel-sub">Every change your group makes is recorded here.</div>
+        <div class="hist" id="grp-history"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ API ═══════════════════════════════════════════════════════════════════
+// Same single-dispatcher contract as the rest of the system: POST /api
+async function api(action, ...args) {
+  const r = await fetch('/api', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, args }),
+  });
+  if (!r.ok) throw new Error('Server error ' + r.status);
+  return r.json();
+}
+
+function el(id){ return document.getElementById(id); }
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  el('scr-' + id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+// Expands a clamped project description in place (works for both card types)
+function toggleDesc(link, ev) {
+  if (ev) ev.stopPropagation();
+  const card = link.closest('.idea-card') || link.closest('.pick');
+  if (card) card.classList.toggle('open');
+}
+
+function escHtml(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function setAlert(id, msg, kind){
+  const box = el(id);
+  if (!msg) { box.className = 'alert-box'; box.textContent = ''; return; }
+  box.className = 'alert-box ' + (kind || 'err');
+  box.textContent = msg;
+}
+
+// Any org call that comes back with sessionInvalid means the token is gone or
+// expired. Returning the user to the sign-in screen is more useful than leaving
+// a broken panel with an error inside it.
+function sessionCheck(r) {
+  if (r && r.sessionInvalid) {
+    Auth.forceSignOut(r.message);
+    return true;
+  }
+  return false;
+}
+
+// ══ Supervisor session ════════════════════════════════════════════════════
+// Token kept in sessionStorage under an org_ prefix — the same approach the
+// Meeting Organizer uses, so the two pages never share or clobber a session.
+const Auth = {
+  token: sessionStorage.getItem('org_token'),
+  supervisor: JSON.parse(sessionStorage.getItem('org_sup') || 'null'),
+
+  async login() {
+    const id = el('inp-id').value.trim();
+    const pw = el('inp-pw').value;
+    if (!id || !pw) { setAlert('login-err', 'Please enter your Supervisor ID and password.'); return; }
+    el('btn-login').disabled = true;
+    el('login-label').innerHTML = '<span class="spinner"></span>';
+    try {
+      const r = await api('loginSupervisor', id, pw);
+      if (!r.success) { setAlert('login-err', r.message || 'Login failed.'); return; }
+      Auth.token = r.sessionToken;
+      Auth.supervisor = r.supervisor;
+      sessionStorage.setItem('org_token', Auth.token);
+      sessionStorage.setItem('org_sup', JSON.stringify(Auth.supervisor));
+      setAlert('login-err', '');
+      el('inp-pw').value = '';
+      Auth.enterHome();
+    } catch (e) {
+      setAlert('login-err', 'Error: ' + (e.message || e));
+    } finally {
+      el('btn-login').disabled = false;
+      el('login-label').textContent = 'Sign In';
+    }
+  },
+
+  enterHome() {
+    const s = Auth.supervisor || {};
+    const isAdmin = !!s.isAdmin;
+    el('sup-name').textContent  = s.name || '';
+    el('sup-greet').textContent = s.name || 'Supervisor';
+
+    // The admin supervises nothing, so a campus would be meaningless for him.
+    // He gets the cross-campus view instead of the per-programme panels.
+    const supOnly = ['cycle-bar', 'panel-myideas', 'panel-board', 'panel-stugroups',
+                     'panel-manage', 'panel-assign'];
+    supOnly.forEach(id => { const n = el(id); if (n) n.style.display = isAdmin ? 'none' : ''; });
+
+    if (isAdmin) {
+      el('sup-context').textContent = 'Administrator — all programmes, both campuses';
+      setAlert('campus-warn', '');
+      el('sup-content').style.display = 'block';
+      el('panel-admin').style.display = 'block';
+      el('panel-directory').style.display = 'block';
+      AdminPanel.load();
+      Directory.load().then(() => Live.start());
+      showScreen('suphome');
+      return;
+    }
+
+    el('sup-context').textContent =
+      (s.program || 'Program not set') + (s.campus ? ' — ' + s.campus + ' campus' : '');
+    // A supervisor with no campus cannot be placed in a program+campus idea list,
+    // so surface it here rather than letting step 3 fail silently.
+    if (!s.campus) {
+      setAlert('campus-warn',
+        'Your campus (Debbieh or Tripoli) has not been set yet. The admin sets it from '
+        + 'Manage Users in the FYP system. You will not appear in your program’s idea '
+        + 'list until it is set.', 'warn');
+      el('sup-content').style.display = 'none';
+    } else {
+      setAlert('campus-warn', '');
+      el('sup-content').style.display = 'block';
+      Ideas.load()
+        .then(() => Board.load())
+        .then(() => Settings.load())
+        .then(() => StuGroups.load())
+        .then(() => Live.start());
+    }
+    showScreen('suphome');
+  },
+
+  async logout() {
+    Live.stop();
+    if (Auth.token) api('logoutSession', Auth.token).catch(() => {});
+    sessionStorage.removeItem('org_token');
+    sessionStorage.removeItem('org_sup');
+    Auth.token = null;
+    Auth.supervisor = null;
+    showScreen('gate');
+  },
+
+  // Session lost mid-use: clear it and send the user back to sign in with the
+  // reason, instead of leaving an error buried in a panel.
+  forceSignOut(reason) {
+    Live.stop();
+    sessionStorage.removeItem('org_token');
+    sessionStorage.removeItem('org_sup');
+    Auth.token = null;
+    Auth.supervisor = null;
+    showScreen('suplogin');
+    setAlert('login-err', reason || 'Please sign in again.', 'warn');
+  },
+
+  // Restores a session left over from a page refresh, but only if the server
+  // still recognises the token.
+  async restore() {
+    if (!Auth.token || !Auth.supervisor) return false;
+    try {
+      const r = await api('heartbeat', Auth.token);
+      if (r && r.success) { Auth.enterHome(); return true; }
+    } catch { /* fall through to the gate */ }
+    sessionStorage.removeItem('org_token');
+    sessionStorage.removeItem('org_sup');
+    Auth.token = null;
+    Auth.supervisor = null;
+    return false;
+  },
+};
+
+// ══ Student identity ══════════════════════════════════════════════════════
+// Identical to the rule registerProject enforces in api/index.js. Keeping the
+// two in sync matters: a student accepted here must also be acceptable when
+// the allocation is published into the FYP system.
+const STUDENT_ID_RE = /^20\d{7}$/;
+
+const Student = {
+  me: JSON.parse(sessionStorage.getItem('org_student') || 'null'),
+  _programsLoaded: false,
+
+  async openEntry() {
+    showScreen('stuentry');
+    if (this._programsLoaded) return;
+    try {
+      const programs = await api('getPrograms');
+      const sel = el('stu-program');
+      sel.innerHTML = '<option value="">— Select your program —</option>'
+        + (programs || []).map(p => `<option value="${escHtml(p)}">${escHtml(p)}</option>`).join('');
+      this._programsLoaded = true;
+    } catch {
+      el('stu-program').innerHTML = '<option value="">Could not load programs — refresh the page</option>';
+    }
+  },
+
+  async submitEntry() {
+    const program = el('stu-program').value;
+    const campus  = el('stu-campus').value;
+    const name    = el('stu-name').value.trim().replace(/\s+/g, ' ');
+    const id      = el('stu-id').value.trim();
+
+    if (!program) { setAlert('stu-err', 'Please select your program.'); return; }
+    if (!campus)  { setAlert('stu-err', 'Please select your campus.'); return; }
+    if (name.split(' ').length < 2) {
+      setAlert('stu-err', 'Please enter your full name — at least a first and a family name.');
+      return;
+    }
+    if (!STUDENT_ID_RE.test(id)) {
+      setAlert('stu-err', 'Student ID must be exactly 9 digits starting with 20 — for example 201700170.');
+      return;
+    }
+    setAlert('stu-err', '');
+
+    // The server confirms the programme+campus exists and that this ID is not
+    // already registered under a different name.
+    try {
+      const r = await api('orgStudentLookup', program, campus, id, name);
+      if (!r.success) { setAlert('stu-err', r.message); return; }
+    } catch (e) {
+      setAlert('stu-err', 'Could not reach the server: ' + (e.message || e));
+      return;
+    }
+
+    Student.me = { program, campus, name, id };
+    sessionStorage.setItem('org_student', JSON.stringify(Student.me));
+    Student.enterHome();
+  },
+
+  enterHome() {
+    const m = Student.me || {};
+    el('stu-topname').textContent = m.name || '';
+    el('stu-greet').textContent   = m.name || 'Student';
+    el('stu-context').textContent = (m.program || '') + (m.campus ? ' — ' + m.campus + ' campus' : '');
+    el('stu-idchip').textContent  = m.id || '';
+    // The 5th digit is 0 in the usual BAU pattern, but it is not enforced —
+    // the grading system accepts any 9-digit ID starting with 20.
+    showScreen('stuhome');
+    Group.load();
+  },
+
+  exit() {
+    sessionStorage.removeItem('org_student');
+    Student.me = null;
+    el('stu-name').value = '';
+    el('stu-id').value = '';
+    showScreen('gate');
+  },
+};
+
+// ══ Supervisor: project ideas ═════════════════════════════════════════════
+const STATUS_LABEL = {
+  not_started:   'Not started',
+  draft:         'Draft saved',
+  submitted:     'Submitted',
+  declared_none: 'No ideas this semester',
+};
+
+const Ideas = {
+  data: null,
+
+  async load() {
+    try {
+      const r = await api('orgGetMyIdeas', Auth.token);
+      if (sessionCheck(r)) return;
+      if (!r.success) { setAlert('ideas-status', r.message, 'warn'); return; }
+      this.data = r;
+      el('sup-content').style.display = 'block';
+      // Cycle bar
+      el('cyc-term').textContent   = r.cycle.semester + ' ' + r.cycle.academicYear;
+      el('cyc-prog').textContent   = r.cycle.program;
+      el('cyc-campus').textContent = r.cycle.campus + ' campus';
+      el('cyc-phase').textContent  = r.cycle.phase.replace(/_/g, ' ');
+      // Co-supervisor options
+      el('f-co').innerHTML = '<option value="">— None —</option>'
+        + r.colleagues.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.name)}</option>`).join('');
+      el('cap-input').value = r.me.maxGroups || 2;
+      this.render();
+    } catch (e) {
+      setAlert('ideas-status', 'Could not load your ideas: ' + (e.message || e), 'err');
+    }
+  },
+
+  render() {
+    const d = this.data;
+    const ideas = d.ideas || [];
+    const locked = d.cycle.phase !== 'IDEAS_OPEN';
+    const status = d.me.status;
+
+    el('ideas-sub').textContent = ideas.length
+      ? `${ideas.length} idea${ideas.length === 1 ? '' : 's'} — ${STATUS_LABEL[status] || status}`
+      : (status === 'declared_none' ? STATUS_LABEL.declared_none : 'No ideas added yet.');
+
+    el('ideas-list').innerHTML = ideas.length ? ideas.map(i => `
+      <div class="idea-card">
+        <div class="idea-top">
+          <div style="flex:1">
+            <div class="idea-title">${escHtml(i.title)}</div>
+            <div class="idea-meta">
+              ${i.field ? `<span class="chip teal">${escHtml(i.field)}</span>` : ''}
+              <span class="chip">${i.minStudents}–${i.maxStudents} students</span>
+              ${i.prerequisites ? `<span class="chip">${escHtml(i.prerequisites)}</span>` : ''}
+              ${i.status === 'submitted' ? '<span class="chip olive">Submitted</span>' : '<span class="chip">Draft</span>'}
+            </div>
+          </div>
+          ${locked ? '' : `<div class="idea-actions">
+            <button class="icon-btn" title="Edit" onclick="Ideas.openForm(${i.id})"><i class="fas fa-pen"></i></button>
+            <button class="icon-btn danger" title="Delete" onclick="Ideas.remove(${i.id})"><i class="fas fa-trash"></i></button>
+          </div>`}
+        </div>
+        <div class="idea-desc">${escHtml(i.description)}</div>
+        ${i.description.length > 120 ? `<span class="more-link" onclick="toggleDesc(this)">Show more / less</span>` : ''}
+      </div>`).join('')
+      : `<div class="empty-note">
+           ${status === 'declared_none'
+             ? 'You declared that you have no project ideas this semester.'
+             : 'No ideas yet. Click <strong>Add Idea</strong> to enter your first project.'}
+         </div>`;
+
+    // Buttons reflect where this supervisor is in the flow
+    el('btn-add-idea').style.display = locked ? 'none' : '';
+    el('btn-none').style.display     = (locked || ideas.length || status === 'declared_none') ? 'none' : '';
+    el('btn-submit').style.display   = (locked || !ideas.length || status === 'submitted') ? 'none' : '';
+    el('btn-reopen').style.display   = (!locked && (status === 'submitted' || status === 'declared_none')) ? '' : 'none';
+    el('cap-input').parentElement.style.display = (locked || !ideas.length) ? 'none' : '';
+
+    if (locked) {
+      setAlert('ideas-status', 'The idea list for your program has been published — ideas can no longer be changed.', 'info');
+    } else if (status === 'submitted') {
+      setAlert('ideas-status', 'Your ideas are submitted. You can still edit them until the list is published.', 'info');
+    } else if (status === 'declared_none') {
+      setAlert('ideas-status', 'You are recorded as having no ideas this semester. Reopen if that changes.', 'info');
+    } else {
+      setAlert('ideas-status', '');
+    }
+  },
+
+  openForm(id) {
+    const i = id ? (this.data.ideas || []).find(x => x.id === id) : null;
+    el('idea-modal-title').textContent = i ? 'Edit Project Idea' : 'Add Project Idea';
+    el('f-title').value  = i ? i.title : '';
+    el('f-field').value  = i ? i.field : '';
+    el('f-desc').value   = i ? i.description : '';
+    el('f-prereq').value = i ? i.prerequisites : '';
+    el('f-min').value    = i ? i.minStudents : 2;
+    el('f-max').value    = i ? i.maxStudents : 4;
+    el('f-co').value     = i ? i.coSupervisorId : '';
+    this._editingId = i ? i.id : null;
+    setAlert('idea-err', '');
+    el('idea-modal').classList.add('open');
+    el('f-title').focus();
+  },
+
+  closeForm() { el('idea-modal').classList.remove('open'); },
+
+  async save() {
+    const payload = {
+      id: this._editingId || undefined,
+      title:         el('f-title').value,
+      field:         el('f-field').value,
+      description:   el('f-desc').value,
+      prerequisites: el('f-prereq').value,
+      minStudents:   parseInt(el('f-min').value, 10),
+      maxStudents:   parseInt(el('f-max').value, 10),
+      coSupervisorId: el('f-co').value,
+    };
+    const btn = el('btn-save-idea');
+    btn.disabled = true;
+    try {
+      const r = await api('orgSaveIdea', Auth.token, payload);
+      if (!r.success) { setAlert('idea-err', r.message); return; }
+      this.closeForm();
+      await this.load();
+      await Board.load();
+    } catch (e) {
+      setAlert('idea-err', 'Error: ' + (e.message || e));
+    } finally { btn.disabled = false; }
+  },
+
+  async remove(id) {
+    const i = (this.data.ideas || []).find(x => x.id === id);
+    if (!confirm(`Delete "${i ? i.title : 'this idea'}"?\n\nThis cannot be undone.`)) return;
+    const r = await api('orgDeleteIdea', Auth.token, id);
+    if (!r.success) { setAlert('ideas-status', r.message, 'err'); return; }
+    await this.load();
+    await Board.load();
+  },
+
+  async submit() {
+    const cap = parseInt(el('cap-input').value, 10);
+    const n = (this.data.ideas || []).length;
+    if (!confirm(`Submit ${n} idea${n === 1 ? '' : 's'} to your program?\n\nYou can still edit them until the list opens to students.`)) return;
+    const r = await api('orgSubmitIdeas', Auth.token, cap);
+    if (sessionCheck(r)) return;
+    if (!r.success) { setAlert('ideas-status', r.message, 'err'); return; }
+    await this.afterResponse(r, `Your ${n} idea${n === 1 ? '' : 's'} were submitted.`);
+  },
+
+  async declareNone() {
+    if (!confirm('Record that you have no project ideas this semester?\n\nYou can reopen this later if that changes.')) return;
+    const r = await api('orgDeclareNoIdeas', Auth.token);
+    if (sessionCheck(r)) return;
+    if (!r.success) { setAlert('ideas-status', r.message, 'err'); return; }
+    await this.afterResponse(r, 'Recorded: no ideas from you this semester.');
+  },
+
+  // Submitting is individual — nothing is checked about other supervisors and
+  // nothing is asked of the submitter. The list opens to students by itself
+  // when the idea deadline passes.
+  async afterResponse(r, doneMsg) {
+    await this.load();
+    await Board.load();
+    await Settings.load();
+    setAlert('ideas-status',
+      doneMsg + (r.ideasDeadline
+        ? ` The project list opens to students automatically after the idea deadline on ${fmtDate(r.ideasDeadline)}.`
+        : ' The project list opens to students once the idea deadline is reached.'),
+      'info');
+  },
+
+  async reopen() {
+    const r = await api('orgReopenMySubmission', Auth.token);
+    if (!r.success) { setAlert('ideas-status', r.message, 'err'); return; }
+    await this.load();
+    await Board.load();
+  },
+};
+
+// ══ Supervisor: colleague submission board ════════════════════════════════
+const Board = {
+  _open: {},
+
+  async load() {
+    try {
+      const r = await api('orgGetColleagueStatus', Auth.token);
+      if (sessionCheck(r)) return;
+      if (!r.success) { el('board-progress').textContent = r.message; return; }
+      this.data = r;
+      this.render();
+    } catch (e) {
+      el('board-progress').textContent = 'Could not load the board: ' + (e.message || e);
+    }
+  },
+
+  render() {
+    const r = this.data;
+    const pct = r.totalExpected ? Math.round((r.responded / r.totalExpected) * 100) : 0;
+    el('board-progress').innerHTML =
+      `<strong>${r.responded} of ${r.totalExpected}</strong> supervisors in ${escHtml(r.program)} — `
+      + `${escHtml(r.campus)} have responded &middot; <strong>${r.totalIdeas}</strong> idea(s) so far`
+      + (r.responded === r.totalExpected && r.totalExpected > 0
+          ? ' &middot; <span style="color:var(--ok)">everyone has responded</span>' : '');
+    el('board-bar').style.width = pct + '%';
+
+    // The printable list becomes available the moment every expected
+    // supervisor has responded, regardless of the idea deadline.
+    const printBtn = el('btn-print-list');
+    if (printBtn) {
+      const everyoneIn = r.totalExpected > 0 && r.responded === r.totalExpected && r.totalIdeas > 0;
+      printBtn.style.display = everyoneIn ? '' : 'none';
+    }
+
+    const meId = (Ideas.data && Ideas.data.me) ? Ideas.data.me.id : '';
+    el('board-list').innerHTML = (r.board || []).map(b => {
+      const done = b.status === 'submitted';
+      const none = b.status === 'declared_none';
+      const dot  = done ? 'ok' : (none ? 'none' : 'wait');
+      const icon = done ? 'fa-check' : (none ? 'fa-minus' : 'fa-hourglass-half');
+      const note = done ? `${b.ideaCount} idea${b.ideaCount === 1 ? '' : 's'}`
+                        : (none ? 'No ideas this semester' : 'Not submitted yet');
+      const expandable = done && b.ideaCount > 0;
+      const isOpen = !!this._open[b.id];
+      return `
+        <div class="board-row">
+          <div class="board-head ${expandable ? '' : 'plain'}"
+               ${expandable ? `onclick="Board.toggle('${escHtml(b.id)}')"` : ''}>
+            <span class="status-dot ${dot}"><i class="fas ${icon}"></i></span>
+            <span class="board-name">${escHtml(b.name)}${b.id === meId ? '<span class="you">YOU</span>' : ''}</span>
+            <span class="board-note">${note}</span>
+            ${expandable ? `<i class="fas fa-chevron-${isOpen ? 'up' : 'down'}" style="color:var(--slate-soft);font-size:12px;"></i>` : ''}
+          </div>
+          ${expandable && isOpen ? `<div class="board-body">${b.ideas.map(i => `
+            <div class="board-idea">
+              <div class="t">${escHtml(i.title)}</div>
+              <div class="idea-meta">
+                ${i.field ? `<span class="chip teal">${escHtml(i.field)}</span>` : ''}
+                <span class="chip">${i.minStudents}–${i.maxStudents} students</span>
+                ${i.coSupervisor ? `<span class="chip">with ${escHtml(i.coSupervisor)}</span>` : ''}
+              </div>
+              <div class="d">${escHtml(i.description)}</div>
+            </div>`).join('')}</div>` : ''}
+        </div>`;
+    }).join('') || '<div class="empty-note">No supervisors are registered for this program and campus yet.</div>';
+  },
+
+  toggle(id) { this._open[id] = !this._open[id]; this.render(); },
+};
+
+// ══ Boot ══════════════════════════════════════════════════════════════════
+// ══ Supervisor: deadlines, phase and publishing ═══════════════════════════
+// A datetime-local input yields "2026-09-20T10:00" with no timezone. Sent as
+// is, the server parses it in ITS zone (UTC on Render), so a Beirut 10:00 was
+// stored as 10:00Z and read back as 13:00. Parsing here first is correct,
+// because in the browser a naive string means the user's own local time; the
+// ISO string that comes out is an unambiguous instant.
+function fromLocalInput(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  return isNaN(d.getTime()) ? '' : d.toISOString();
+}
+
+function localZoneName() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'your local time'; }
+  catch { return 'your local time'; }
+}
+
+function toLocalInput(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+// Mirrors parseCgpa() in api/index.js — 0.00 to 4.00, at most two decimals.
+// The server is still the authority; this only gives immediate feedback.
+function validCgpa(v) {
+  const t = String(v == null ? '' : v).trim();
+  if (!/^\d(?:\.\d{1,2})?$/.test(t)) return false;
+  const n = Number(t);
+  return isFinite(n) && n >= 0 && n <= 4;
+}
+
+// Opens a generated document for printing. Blocked pop-ups are common, so it
+// falls back to a hidden iframe, which prints without opening a window.
+function openPrintable(html, onBlocked) {
+  let w = null;
+  try { w = window.open('', '_blank'); } catch (e) { w = null; }
+  if (w && w.document) {
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+    return true;
+  }
+  try {
+    const old = document.getElementById('print-frame');
+    if (old) old.remove();
+    const f = document.createElement('iframe');
+    f.id = 'print-frame';
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(f);
+    const d = f.contentWindow.document;
+    d.open();
+    // The on-screen toolbar is pointless inside a hidden frame
+    d.write(html.replace(/<div class="noprint"[\s\S]*?<\/div>/, ''));
+    d.close();
+    setTimeout(function () { f.contentWindow.focus(); f.contentWindow.print(); }, 350);
+    return true;
+  } catch (e) {
+    if (onBlocked) onBlocked();
+    return false;
+  }
+}
+
+function deadlineIsPast(iso) {
+  if (!iso) return false;
+  const d = new Date(iso);
+  return !isNaN(d.getTime()) && d.getTime() < Date.now();
+}
+function fmtDate(iso) {
+  if (!iso) return 'not set';
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? 'not set'
+    : d.toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+const Settings = {
+  data: null,
+
+  // The stamp baked into this page, compared against the running API
+  PAGE_BUILD: 'v05-23-12-2026 R09',
+
+  async load() {
+    if (!Auth.token) { Auth.forceSignOut('Please sign in again.'); return; }
+    let r;
+    try {
+      r = await api('orgGetCycleSettings', Auth.token);
+    } catch (e) {
+      setAlert('manage-msg', 'Could not reach the server: ' + (e.message || e), 'err');
+      return;
+    }
+    if (sessionCheck(r)) return;
+    if (!r.success) { setAlert('manage-msg', r.message, 'warn'); return; }
+
+    // A half-deployed build is otherwise very hard to spot: the pages update
+    // but the API keeps its old behaviour.
+    if (r.build && r.build !== this.PAGE_BUILD) {
+      setAlert('manage-msg',
+        `<strong>The server is running an older build.</strong> This page is `
+        + `<code>${escHtml(this.PAGE_BUILD)}</code> but the API reports `
+        + `<code>${escHtml(r.build)}</code>. Redeploy so both match — until then some `
+        + `features will behave as they did before.`, 'warn');
+    }
+
+    this.data = r;
+    const c = r.cycle;
+
+    el('dl-ideas').value = toLocalInput(c.ideasDeadline);
+    el('dl-rank').value  = toLocalInput(c.rankingDeadline);
+    el('gs-min').value   = c.minGroupSize;
+    el('gs-max').value   = c.maxGroupSize;
+
+    el('manage-sub').innerHTML =
+      `Ideas close <strong>${fmtDate(c.ideasDeadline)}</strong> &middot; `
+      + `ranking closes <strong>${fmtDate(c.rankingDeadline)}</strong>`
+      + ` &middot; times shown in ${escHtml(localZoneName())}`;
+
+    // Visibility follows the policy the admin set
+    el('manage-body').style.display   = r.canManage ? 'block' : 'none';
+    el('manage-locked').style.display = r.canManage ? 'none' : 'flex';
+    if (!r.canManage) {
+      el('manage-locked-text').textContent = c.deadlinePolicy === 'delegate'
+        ? `Deadlines and publishing for this programme are handled by ${c.deadlineDelegateName || 'a designated supervisor'}.`
+        : 'The admin has locked deadlines and publishing for this programme.';
+    }
+
+    const phase = c.phase;
+    el('phase-note').textContent = phase === 'IDEAS_OPEN'
+      ? (c.ideasDeadline
+          ? 'The project list opens to students automatically at the idea deadline.'
+          : 'No idea deadline is set.')
+      : 'Current phase: ' + phase.replace(/_/g, ' ').toLowerCase();
+
+    // Publication is driven by the idea deadline, so without one the cycle
+    // never opens to students. Say so rather than letting it sit silently.
+    if (phase === 'IDEAS_OPEN' && !c.ideasDeadline) {
+      setAlert('manage-msg',
+        'No idea submission deadline is set, so the project list will not open to students. '
+        + 'Set the idea deadline below and save.', 'warn');
+    } else if (phase === 'IDEAS_OPEN' && deadlineIsPast(c.ideasDeadline)) {
+      setAlert('manage-msg',
+        'The idea deadline has passed but no project ideas were submitted, so the list cannot open yet.', 'warn');
+    }
+
+    el('btn-close-ranking').style.display  = phase === 'RANKING_OPEN' ? '' : 'none';
+    // btn-print-list visibility is owned by Board.render() — it depends on
+    // every supervisor having submitted, not on the phase or the deadline.
+    el('btn-reopen-ranking').style.display = phase === 'RANKING_CLOSED' ? '' : 'none';
+
+    // The assignment console only matters once students have started ranking
+    const showAssign = (phase === 'RANKING_OPEN' || phase === 'RANKING_CLOSED' || phase === 'ALLOCATED');
+    el('panel-assign').style.display = showAssign ? 'block' : 'none';
+    if (showAssign) Assign.load();
+
+    if (r.isAdmin) {
+      el('panel-admin').style.display = 'block';
+      el('panel-directory').style.display = 'block';
+      AdminPanel.load();
+      Directory.load();
+    }
+  },
+
+  async saveDeadlines() {
+    setAlert('manage-msg', '');
+    const a = await api('orgSetDeadline', Auth.token, 'ideas',   fromLocalInput(el('dl-ideas').value));
+    if (!a.success) { setAlert('manage-msg', a.message, 'err'); return; }
+    const b = await api('orgSetDeadline', Auth.token, 'ranking', fromLocalInput(el('dl-rank').value));
+    if (!b.success) { setAlert('manage-msg', b.message, 'err'); return; }
+    const c = await api('orgSetGroupSizes', Auth.token,
+      parseInt(el('gs-min').value, 10), parseInt(el('gs-max').value, 10));
+    if (!c.success) { setAlert('manage-msg', c.message, 'err'); return; }
+    setAlert('manage-msg', 'Saved.', 'info');
+    this.load();
+  },
+
+  async setPhase(phase) {
+    const r = await api('orgSetPhase', Auth.token, phase);
+    if (!r.success) { setAlert('manage-msg', r.message, 'err'); return; }
+    await this.load();
+  },
+};
+
+// ══ Supervisor: assignment console ════════════════════════════════════════
+const Assign = {
+  data: null,
+
+  async load() {
+    if (!Auth.token) return;
+    let r;
+    try { r = await api('orgGetAssignmentBoard', Auth.token); }
+    catch (e) { setAlert('assign-msg', 'Could not reach the server: ' + (e.message || e), 'err'); return; }
+    if (sessionCheck(r)) return;
+    if (!r.success) { setAlert('assign-msg', r.message, 'warn'); return; }
+    this.data = r;
+    this.render();
+  },
+
+  // Counts, for every project, how many groups placed it at each position.
+  // Supervisors cannot see who chose what, so this distribution is the only
+  // basis they have for assigning sensibly.
+  renderStats() {
+    const r = this.data;
+    const groups = r.groups || [];
+    const ranked = groups.filter(g => g.prefs && g.prefs.length);
+
+    el('stats-sub').innerHTML = ranked.length
+      ? `${ranked.length} of ${groups.length} group(s) have submitted their preferences. `
+        + 'Each cell is the position that group gave that project — <strong>1</strong> is its first choice. '
+        + 'Rows are ordered by how many groups placed the project first.'
+      : 'No group has submitted preferences yet.';
+
+    if (!ranked.length) { el('stats-table').innerHTML = ''; return; }
+
+    // One column per group, one row per project. The cell holds the position
+    // that group gave that project, so it is clear which group wants what.
+    const cols = ranked.slice().sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+    const rankOf = new Map();      // ideaId -> Map(groupId -> rank)
+    const firsts = new Map();      // ideaId -> how many groups placed it first
+    (r.ideas || []).forEach(i => { rankOf.set(i.id, new Map()); firsts.set(i.id, 0); });
+    cols.forEach(g => g.prefs.forEach(p => {
+      if (!rankOf.has(p.ideaId)) { rankOf.set(p.ideaId, new Map()); firsts.set(p.ideaId, 0); }
+      rankOf.get(p.ideaId).set(g.id, p.rank);
+      if (p.rank === 1) firsts.set(p.ideaId, firsts.get(p.ideaId) + 1);
+    }));
+
+    const rows = (r.ideas || []).slice().sort((a, b) =>
+      (firsts.get(b.id) || 0) - (firsts.get(a.id) || 0) || a.title.localeCompare(b.title));
+
+    const head = '<tr><th class="sticky-col">Project</th>'
+      + cols.map(g => `<th class="n" title="${escHtml(g.code)} — ${g.size} students">${escHtml(g.code.replace(/^.*-G/, 'G'))}</th>`).join('')
+      + '<th class="n">1st</th></tr>';
+
+    el('stats-table').innerHTML = head + rows.map(i => {
+      const marks = rankOf.get(i.id) || new Map();
+      const cells = cols.map(g => {
+        const rk = marks.get(g.id);
+        if (!rk) return '<td class="n"><span class="cnt zero">·</span></td>';
+        const cls = rk === 1 ? 'first' : (rk <= 3 ? 'some' : 'zero');
+        return `<td class="n"><span class="cnt ${cls}">${rk}</span></td>`;
+      }).join('');
+      const f = firsts.get(i.id) || 0;
+      return `<tr>
+        <td class="sticky-col"><div class="stat-title">${escHtml(i.title)}</div>
+            <div class="stat-sup">${escHtml(i.supervisor)} · ${i.minStudents}–${i.maxStudents} students</div></td>
+        ${cells}
+        <td class="n"><span class="cnt ${f ? 'first' : 'zero'}">${f || '·'}</span></td>
+      </tr>`;
+    }).join('');
+  },
+
+  render() {
+    const r = this.data;
+    const groups = r.groups || [];
+    el('assign-sub').innerHTML =
+      `${groups.length} group(s) &middot; <strong>${r.unassigned}</strong> still unassigned`
+      + (r.cycle.phase === 'ALLOCATED' ? ' &middot; <span style="color:var(--ok)">published</span>' : '');
+    this.renderStats();
+
+    if (!groups.length) {
+      el('assign-list').innerHTML = '<div class="empty-note">No student groups have been created yet.</div>';
+      el('assign-actions').style.display = 'none';
+      return;
+    }
+    el('assign-actions').style.display = r.canManage && r.cycle.phase !== 'ALLOCATED' ? 'flex' : 'none';
+
+    const locked = !r.canManage || r.cycle.phase === 'ALLOCATED';
+    el('assign-list').innerHTML = groups.map(g => {
+      const opts = ['<option value="">— Not assigned —</option>'].concat(
+        (r.ideas || []).map(i => {
+          const disabled = i.taken && i.id !== g.assignedIdeaId;
+          return `<option value="${i.id}"${i.id === g.assignedIdeaId ? ' selected' : ''}${disabled ? ' disabled' : ''}>`
+            + `${escHtml(i.title)} — ${escHtml(i.supervisor)} (${i.minStudents}–${i.maxStudents})`
+            + `${disabled ? ' · already assigned' : ''}</option>`;
+        })
+      ).join('');
+      // A group that proposed its own project can keep it
+      const ownOpt = g.ownTitle
+        ? `<option value="own"${g.ownAssigned ? ' selected' : ''}>`
+          + `★ Own idea — ${escHtml(g.ownTitle)}</option>`
+        : '';
+      const supOpts = ['<option value="">Select the supervisor…</option>'].concat(
+        (r.supervisors || []).map(s =>
+          `<option value="${escHtml(s.id)}"${s.id === g.ownSupervisorId ? ' selected' : ''}>`
+          + `${escHtml(s.name)} (takes ${s.capacity})</option>`)).join('');
+      const prefs = g.prefs.length
+        ? g.prefs.slice(0, 5).map(p => `<b>${p.rank}.</b> ${escHtml(p.title)}`).join(' &nbsp; ')
+        : '<em>this group has not ranked any project</em>';
+      return `
+        <div class="assign-row ${g.published ? 'pub' : (g.assignedIdeaId ? 'done' : '')}">
+          <span class="assign-code">${escHtml(g.code)}</span>
+          <span class="assign-size">${g.size} student${g.size === 1 ? '' : 's'}${g.avgCgpa != null ? `<br/><span class="cgpa-chip">${g.avgCgpa.toFixed(2)}</span>` : ''}</span>
+          <select ${locked ? 'disabled' : ''} onchange="Assign.pick(${g.id}, this.value)">${opts}${ownOpt}</select>
+          <span>${g.assignedRank ? `<span class="rank-badge">#${g.assignedRank}</span>` : ''}</span>
+          <div class="pref-line">${prefs}</div>
+          <div class="own-sup-row" id="ownsup-${g.id}"
+               style="grid-column:1/-1;${g.ownAssigned ? '' : 'display:none;'}">
+            <span class="own-sup-label">Supervisor for this group's own idea</span>
+            <select ${locked ? 'disabled' : ''} id="ownsupsel-${g.id}"
+                    onchange="Assign.setOwn(${g.id})">${supOpts}</select>
+          </div>
+          ${g.warnings.map(w => `<div class="warn-line"><i class="fas fa-triangle-exclamation"></i> ${escHtml(w)}</div>`).join('')}
+        </div>`;
+    }).join('');
+
+    if ((r.overloaded || []).length) {
+      setAlert('assign-warn',
+        r.overloaded.map(o => `${o.supervisor} has ${o.assigned} groups but declared capacity for ${o.capacity}.`).join(' '),
+        'warn');
+    } else {
+      setAlert('assign-warn', '');
+    }
+  },
+
+  // Choosing "own idea" needs a supervisor before anything is saved
+  pick(groupId, value) {
+    const box = el('ownsup-' + groupId);
+    if (value === 'own') {
+      if (box) box.style.display = '';
+      const sel = el('ownsupsel-' + groupId);
+      if (sel && sel.value) { this.setOwn(groupId); return; }
+      setAlert('assign-warn',
+        'Choose which supervisor will take this group\u2019s own idea.', 'warn');
+      if (sel) sel.focus();
+      return;
+    }
+    if (box) box.style.display = 'none';
+    this.set(groupId, value);
+  },
+
+  async setOwn(groupId) {
+    const sel = el('ownsupsel-' + groupId);
+    if (!sel || !sel.value) {
+      setAlert('assign-warn', 'Choose which supervisor will take this group\u2019s own idea.', 'warn');
+      return;
+    }
+    const r = await api('orgSetAssignment', Auth.token, groupId, 'own', sel.value);
+    if (sessionCheck(r)) return;
+    if (!r.success) { setAlert('assign-msg', r.message, 'err'); return; }
+    setAlert('assign-warn', '');
+    el('btn-publish-alloc').disabled = true;
+    el('assign-report').innerHTML = '';
+    await this.load();
+  },
+
+  async set(groupId, ideaId) {
+    const r = ideaId
+      ? await api('orgSetAssignment', Auth.token, groupId, parseInt(ideaId, 10))
+      : await api('orgClearAssignment', Auth.token, groupId);
+    if (!r.success) { setAlert('assign-msg', r.message, 'err'); }
+    el('btn-publish-alloc').disabled = true;
+    el('assign-report').innerHTML = '';
+    await this.load();
+  },
+
+  async dryRun() {
+    const r = await api('orgDryRunPublish', Auth.token);
+    if (!r.success) { setAlert('assign-msg', r.message, 'err'); return; }
+    this.renderReport(r);
+    el('btn-publish-alloc').disabled = !r.ready;
+    return r;
+  },
+
+  renderReport(r) {
+    const items = []
+      .concat((r.blockers || []).map(b => `<li class="block"><i class="fas fa-circle-xmark"></i> ${escHtml(b)}</li>`))
+      .concat((r.warnings || []).map(w => `<li class="warn"><i class="fas fa-triangle-exclamation"></i> ${escHtml(w)}</li>`));
+    el('assign-report').innerHTML = `
+      <div class="report">
+        <h5>Pre-flight check</h5>
+        ${items.length ? `<ul>${items.join('')}</ul>` : ''}
+        <ul><li class="${r.ready ? 'ok' : 'block'}">
+          ${r.ready
+            ? `<i class="fas fa-circle-check"></i> Ready — ${r.plan.length} project(s) will be created in the FYP system.`
+            : '<i class="fas fa-ban"></i> Not ready to publish. Fix the items above and run the check again.'}
+        </li></ul>
+        ${r.ready ? `<div class="mini-note">Will create: ${r.plan.map(p =>
+            `<strong>${escHtml(p.title)}</strong> (${p.students.length} students)`).join(', ')}</div>` : ''}
+      </div>`;
+  },
+
+  async publish() {
+    const check = await this.dryRun();
+    if (!check || !check.ready) return;
+    if (!confirm(
+      `Create ${check.plan.length} FYP1 project(s) in the FYP Management System?\n\n`
+      + 'This writes real projects and students into the live system and closes this cycle.')) return;
+    const r = await api('orgPublishAllocation', Auth.token);
+    if (!r.success) { setAlert('assign-msg', r.message, 'err'); await this.load(); return; }
+    setAlert('assign-msg', `Published — ${r.created.length} project(s) created in the FYP system.`, 'info');
+    await this.load(); await Settings.load();
+  },
+};
+
+// ══ Supervisor: the groups students have formed ═══════════════════════════
+const StuGroups = {
+  data: null,
+
+  async load() {
+    if (!Auth.token) return;
+    let r;
+    try { r = await api('orgGetStudentGroups', Auth.token); }
+    catch { return; }
+    if (sessionCheck(r)) return;
+    if (!r.success) { el('stugroups-sub').textContent = r.message; return; }
+    // print() reads this later — storing it is what keeps the two in step
+    this.data = r;
+
+    const gs = r.groups || [];
+    el('stugroups-sub').innerHTML = gs.length
+      ? `${gs.length} group(s) formed so far &middot; <strong>${r.withIdea}</strong> proposed an idea of their own. `
+        + 'Students in your programme and campus are listed under each group.'
+      : 'No student groups have been formed yet.';
+
+    el('stugroups-list').innerHTML = gs.length ? gs.map(g => `
+      <div class="board-row">
+        <div class="board-head plain">
+          <span class="status-dot ${g.proposedTitle ? 'ok' : 'none'}">
+            <i class="fas ${g.proposedTitle ? 'fa-lightbulb' : 'fa-users'}"></i>
+          </span>
+          <span class="board-name">${escHtml(g.code)}
+            <span class="chip">${g.size} student${g.size === 1 ? '' : 's'}</span>
+            ${g.avgCgpa != null ? `<span class="cgpa-chip" title="Average CGPA of the group">CGPA ${g.avgCgpa.toFixed(2)}</span>` : ''}
+          </span>
+          <span class="board-note">${g.proposedTitle ? 'Has its own idea' : 'No idea proposed'}</span>
+        </div>
+        <div class="board-body">
+          <div class="dir-table-wrap"><table class="dir-table">
+            <colgroup><col class="c-name"/><col class="c-id"/><col class="c-cgpa"/><col class="c-email"/></colgroup>
+            <tr><th>Student name</th><th>ID</th><th class="n">CGPA</th><th>Email</th></tr>
+              ${(!g.members || !g.members.length) && g.size > 0
+                ? `<tr><td colspan="4" style="color:var(--bad);font-size:12px;">`
+                  + `This group has ${g.size} student(s) but the server sent no names — `
+                  + `the API is an older build than this page. Redeploy, then refresh.</td></tr>`
+                : ''}
+            ${(g.members || []).map(m => `
+              <tr>
+                <td>${escHtml(m.name)}${m.isCreator ? ' <span class="owner-tag">CREATOR</span>' : ''}</td>
+                <td class="mono">${escHtml(m.id)}</td>
+                <td class="n mono">${m.cgpa == null ? '<span style="color:var(--warn)">missing</span>' : m.cgpa.toFixed(2)}</td>
+                <td class="dir-email">${escHtml(m.email) || '—'}</td>
+              </tr>`).join('')}
+          </table></div>
+          ${g.proposedTitle ? `<div class="dir-own" style="margin-top:9px;">
+            <div class="t"><i class="fas fa-lightbulb"></i> ${escHtml(g.proposedTitle)}</div>
+            <div class="d">${escHtml(g.proposedDesc)}</div>
+          </div>` : ''}
+        </div>
+      </div>`).join('')
+      : '<div class="empty-note">Groups will appear here as students form them.</div>';
+  },
+
+  // A printable roster for this supervisor's own programme and campus
+  print() {
+    const r = this.data;
+    if (!r || !(r.groups || []).length) {
+      el('stugroups-sub').textContent = 'There are no groups to print yet.';
+      return;
+    }
+    const blocks = r.groups.map(g => `
+      <div class="blk">
+        <div class="hd">${escHtml(g.code)} — ${g.size} student${g.size === 1 ? '' : 's'}${
+          g.avgCgpa != null ? ` — average CGPA ${g.avgCgpa.toFixed(2)}` : ''}</div>
+        <table>
+          <colgroup><col class="c-name"/><col class="c-id"/><col class="c-cgpa"/></colgroup>
+          <tr><th>Student</th><th>ID</th><th class="n">CGPA</th></tr>
+          ${(g.members || []).map(m => `<tr>
+            <td>${escHtml(m.name)}${m.isCreator ? ' (creator)' : ''}</td>
+            <td>${escHtml(m.id)}</td>
+            <td class="n">${m.cgpa == null ? 'missing' : m.cgpa.toFixed(2)}</td></tr>`).join('')}
+        </table>
+        ${g.proposedTitle ? `<p class="own"><strong>Group's own idea:</strong> ${escHtml(g.proposedTitle)} — ${escHtml(g.proposedDesc)}</p>` : ''}
+      </div>`).join('');
+
+    const total = r.groups.reduce((a, g) => a + g.size, 0);
+    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/>
+<title>Student Groups — ${escHtml(r.program || '')} — ${escHtml(r.campus || '')}</title>
+<style>
+  @page{margin:14mm;} *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',Arial,sans-serif;color:#13233a;font-size:10pt;line-height:1.45;}
+  header{display:flex;align-items:center;gap:14px;border-bottom:3px solid #0a2342;padding-bottom:12px;margin-bottom:14px;}
+  header img{height:56px;}
+  .uni{font-size:8.5pt;letter-spacing:.14em;text-transform:uppercase;color:#56677e;}
+  .fac{font-size:14pt;font-weight:700;color:#0a2342;}
+  .dept{font-size:10pt;color:#3b4c63;}
+  h2{font-size:12pt;color:#0a2342;margin:6px 0 3px;}
+  .meta{font-size:9.5pt;color:#56677e;margin-bottom:12px;}
+  .blk{break-inside:avoid;border:1px solid #d5dde8;border-radius:6px;padding:8px 10px;margin-bottom:8px;}
+  .hd{font-weight:600;font-size:10pt;margin-bottom:5px;color:#0a2342;}
+  table{width:100%;border-collapse:collapse;font-size:9pt;table-layout:fixed;}
+  col.c-name{width:auto;} col.c-id{width:26mm;} col.c-cgpa{width:18mm;}
+  th{text-align:left;color:#56677e;font-size:8pt;text-transform:uppercase;border-bottom:1px solid #d5dde8;padding:3px 4px;}
+  td{padding:3px 4px;border-bottom:1px solid #f5f8fc;overflow-wrap:anywhere;vertical-align:top;
+     font-variant-numeric:tabular-nums;}
+  td.n,th.n{text-align:center;}
+  .own{font-size:9pt;margin-top:5px;color:#3b4c63;}
+  footer{margin-top:16px;padding-top:8px;border-top:1px solid #b7c3d3;font-size:8.5pt;color:#56677e;
+    display:flex;justify-content:space-between;}
+  .noprint{position:fixed;top:12px;right:12px;}
+  .noprint button{font-family:'Segoe UI',Arial,sans-serif;font-size:13px;padding:9px 16px;border-radius:9px;
+    border:none;background:#1a56a8;color:#fff;cursor:pointer;}
+  @media print{ .noprint{display:none !important;} }
+</style></head><body>
+<div class="noprint" id="toolbar"><button onclick="this.parentElement.style.display='none';window.print();setTimeout(function(){document.getElementById('toolbar').style.display='block';},600)">Print / Save as PDF</button></div>
+<header>
+  <img src="https://usif-3jra.github.io/epme-study-plan/assets/logo_ECE.png" alt="" onerror="this.style.display='none'"/>
+  <div><div class="uni">Beirut Arab University</div><div class="fac">Faculty of Engineering</div>
+  <div class="dept">Electrical and Computer Engineering</div></div>
+</header>
+<h2>Student Groups — ${escHtml(r.program || '')}</h2>
+<div class="meta">${escHtml(r.campus || '')} Campus &nbsp;·&nbsp; FYP1 ${escHtml(r.semester || '')} ${escHtml(r.academicYear || '')}
+  &nbsp;·&nbsp; ${r.groups.length} group(s), ${total} student(s)</div>
+${blocks}
+<footer><span>${r.withIdea} group(s) proposed an idea of their own</span>
+<span>Generated ${new Date().toLocaleDateString(undefined, { day: '2-digit', month: 'long', year: 'numeric' })}</span></footer>
+</body></html>`;
+
+    openPrintable(html, () => {
+      el('stugroups-sub').textContent =
+        'Could not open the print view — allow pop-ups for this site and try again.';
+    });
+  },
+};
+
+// ══ Admin: full directory across every programme ══════════════════════════
+// The only view that pairs student names with their group. Supervisors see
+// group codes only; the admin sees everything.
+const Directory = {
+  data: null,
+  _open: {},
+
+  async load() {
+    if (!Auth.token) return;
+    let r;
+    try { r = await api('orgAdminDirectory', Auth.token); }
+    catch (e) { setAlert('dir-msg', 'Could not load: ' + (e.message || e), 'err'); return; }
+    if (sessionCheck(r)) return;
+    if (!r.success) { setAlert('dir-msg', r.message, 'warn'); return; }
+    this.data = r;
+    this.render();
+  },
+
+  render() {
+    const r = this.data;
+    const t = r.totals || {};
+    el('dir-sub').innerHTML =
+      `${escHtml(r.semester)} ${escHtml(r.academicYear)} &middot; `
+      + `<strong>${t.groups || 0}</strong> group(s), <strong>${t.students || 0}</strong> student(s), `
+      + `<strong>${t.ideas || 0}</strong> supervisor idea(s), `
+      + `<strong>${t.groupsWithIdea || 0}</strong> group(s) with an idea of their own`;
+
+    if (!r.campuses.length) {
+      el('dir-body').innerHTML = '<div class="empty-note">Nothing has been created for this term yet.</div>';
+      return;
+    }
+
+    // Campus first — one section per campus — then programme inside it
+    el('dir-body').innerHTML = r.campuses.map(c => `
+      <div class="dir-campus-section">
+        <div class="dir-campus-banner">
+          <span><i class="fas fa-location-dot me-2"></i>${escHtml(c.campus)} Campus</span>
+          <span class="dir-campus-counts">
+            ${c.totals.groups} group(s) &middot; ${c.totals.students} student(s) &middot; ${c.totals.ideas} idea(s)
+          </span>
+        </div>
+        ${c.programs.map(p => this._program(c.campus, p)).join('')}
+      </div>`).join('');
+  },
+
+  _program(campus, p) {
+    const key = campus + '|' + p.program;
+    const openG = this._open['G' + key], openI = this._open['I' + key];
+    return `
+      <div class="dir-campus">
+        <div class="dir-campus-head">
+          <span class="dir-campus-name">${escHtml(p.program)}</span>
+          <span class="chip teal">${escHtml(p.phase.replace(/_/g, ' '))}</span>
+          <span class="chip">${p.groupCount} group(s)</span>
+          <span class="chip">${p.studentCount} student(s)</span>
+          <span class="chip">${p.ideaCount} idea(s)</span>
+          ${p.groupsWithIdea ? `<span class="chip olive">${p.groupsWithIdea} own idea(s)</span>` : ''}
+        </div>
+
+        <div class="dir-toggle" onclick="Directory.toggle('G${escHtml(key)}')">
+          <i class="fas fa-chevron-${openG ? 'down' : 'right'}"></i>
+          Student groups (${p.groupCount})
+        </div>
+        ${openG ? `<div class="dir-inner">${p.groups.length
+          ? p.groups.map(g => this._group(g)).join('')
+          : '<div class="empty-note">No groups formed yet.</div>'}</div>` : ''}
+
+        <div class="dir-toggle" onclick="Directory.toggle('I${escHtml(key)}')">
+          <i class="fas fa-chevron-${openI ? 'down' : 'right'}"></i>
+          Supervisor project ideas (${p.ideaCount})
+        </div>
+        ${openI ? `<div class="dir-inner">${p.supervisors.length
+          ? p.supervisors.map(s => this._sup(s)).join('')
+          : '<div class="empty-note">No supervisors registered here.</div>'}</div>` : ''}
+      </div>`;
+  },
+
+  _group(g) {
+    return `
+      <div class="dir-group">
+        <div class="dir-group-head">
+          <span class="assign-code">${escHtml(g.code)}</span>
+          <span class="chip">${g.size} student(s)</span>
+          ${g.avgCgpa != null ? `<span class="cgpa-chip">avg ${g.avgCgpa.toFixed(2)}</span>` : ''}
+          <span class="chip ${g.hasRanked ? 'olive' : ''}">${g.hasRanked ? 'ranked' : 'not ranked'}</span>
+          ${g.proposedTitle
+            ? '<span class="chip olive"><i class="fas fa-lightbulb"></i> own idea</span>'
+            : '<span class="chip">no own idea</span>'}
+        </div>
+        <div class="dir-table-wrap"><table class="dir-table">
+          <colgroup><col class="c-name"/><col class="c-id"/><col class="c-cgpa"/><col class="c-email"/></colgroup>
+          <tr><th>Student name</th><th>ID</th><th class="n">CGPA</th><th>Email</th></tr>
+          ${g.members.map(m => `
+            <tr>
+              <td>${escHtml(m.name)}${m.isCreator ? ' <span class="owner-tag">CREATOR</span>' : ''}</td>
+              <td class="mono">${escHtml(m.id)}</td>
+              <td class="n mono">${m.cgpa == null ? '<span style="color:var(--warn)">missing</span>' : m.cgpa.toFixed(2)}</td>
+              <td class="dir-email">${escHtml(m.email) || '—'}</td>
+            </tr>`).join('')}
+        </table></div>
+        ${g.proposedTitle ? `
+          <div class="dir-own">
+            <div class="t"><i class="fas fa-lightbulb"></i> ${escHtml(g.proposedTitle)}</div>
+            <div class="d">${escHtml(g.proposedDesc)}</div>
+          </div>` : ''}
+      </div>`;
+  },
+
+  _sup(s) {
+    const label = { submitted: 'submitted', declared_none: 'no ideas this semester',
+                    draft: 'draft', not_started: 'not started' }[s.status] || s.status;
+    return `
+      <div class="dir-group">
+        <div class="dir-group-head">
+          <span style="font-weight:600;">${escHtml(s.name)}</span>
+          <span class="chip">can take ${s.capacity} group(s)</span>
+          <span class="chip ${s.status === 'submitted' ? 'olive' : ''}">${escHtml(label)}</span>
+          ${!s.expected ? '<span class="chip">not expected</span>' : ''}
+        </div>
+        ${s.ideas.length ? s.ideas.map((i, n) => `
+          <div class="dir-idea">
+            <div class="t"><span class="pn">${n + 1}</span>${escHtml(i.title)}</div>
+            <div class="idea-meta">
+              ${i.field ? `<span class="chip teal">${escHtml(i.field)}</span>` : ''}
+              <span class="chip">${i.minStudents}–${i.maxStudents} students</span>
+              ${i.coSupervisor ? `<span class="chip">with ${escHtml(i.coSupervisor)}</span>` : ''}
+            </div>
+            <div class="d">${escHtml(i.description)}</div>
+            ${i.prerequisites ? `<div class="d"><strong>Needs:</strong> ${escHtml(i.prerequisites)}</div>` : ''}
+          </div>`).join('')
+          : '<div class="dir-idea"><div class="d">No ideas entered.</div></div>'}
+      </div>`;
+  },
+
+  toggle(key) { this._open[key] = !this._open[key]; this.render(); },
+
+  expandAll(on) {
+    const r = this.data;
+    if (!r) return;
+    this._open = {};
+    if (on) r.campuses.forEach(c => c.programs.forEach(p => {
+      this._open['G' + c.campus + '|' + p.program] = true;
+      this._open['I' + c.campus + '|' + p.program] = true;
+    }));
+    this.render();
+  },
+
+  // Opens the whole directory as a print-ready document
+  print() {
+    const r = this.data;
+    if (!r) { setAlert('dir-msg', 'Nothing loaded to print yet.', 'warn'); return; }
+    const body = r.campuses.map(c => `
+      <h2>${escHtml(c.campus)} Campus</h2>
+      ${c.programs.map(p => `
+        <h3>${escHtml(p.program)} — ${p.groupCount} group(s), ${p.studentCount} student(s), ${p.ideaCount} idea(s)</h3>
+        ${p.groups.map(g => `
+          <div class="blk">
+            <div class="hd">${escHtml(g.code)} — ${g.size} student(s)${g.avgCgpa != null ? ` — average CGPA ${g.avgCgpa.toFixed(2)}` : ''}
+              ${g.proposedTitle ? ' — has its own idea' : ''}</div>
+            <table>
+            <colgroup><col class="c-name"/><col class="c-id"/><col class="c-cgpa"/></colgroup>
+            <tr><th>Student</th><th>ID</th><th class="n">CGPA</th></tr>
+            ${g.members.map(m => `<tr><td>${escHtml(m.name)}${m.isCreator ? ' (creator)' : ''}</td>
+              <td>${escHtml(m.id)}</td><td class="n">${m.cgpa == null ? 'missing' : m.cgpa.toFixed(2)}</td></tr>`).join('')}
+            </table>
+            ${g.proposedTitle ? `<p class="own"><strong>Own idea:</strong> ${escHtml(g.proposedTitle)} — ${escHtml(g.proposedDesc)}</p>` : ''}
+          </div>`).join('')}
+        ${p.supervisors.filter(s => s.ideas.length).map(s => `
+          <div class="blk">
+            <div class="hd">${escHtml(s.name)} — can take ${s.capacity} group(s)</div>
+            ${s.ideas.map((i, n) => `<p class="idea"><strong>${n + 1}. ${escHtml(i.title)}</strong>
+              (${i.minStudents}–${i.maxStudents} students)<br/>${escHtml(i.description)}</p>`).join('')}
+          </div>`).join('')}
+      `).join('')}`).join('');
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/>
+<title>FYP Organizer — Full Directory</title>
+<link rel="stylesheet" href="/fonts/fonts.css"/>
+<style>
+  @page{margin:14mm;} *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',sans-serif;color:#13233a;font-size:10pt;line-height:1.45;}
+  header{display:flex;align-items:center;gap:14px;border-bottom:3px solid #0a2342;padding-bottom:12px;margin-bottom:14px;}
+  header img{height:56px;}
+  .uni{font-size:8.5pt;letter-spacing:.14em;text-transform:uppercase;color:#56677e;}
+  .fac{font-size:14pt;font-weight:700;color:#0a2342;}
+  .dept{font-size:10pt;color:#3b4c63;}
+  h2{font-size:12.5pt;color:#0a2342;margin:16px 0 4px;border-bottom:1px solid #b7c3d3;padding-bottom:3px;}
+  h3{font-size:10.5pt;color:#3b4c63;margin:10px 0 6px;}
+  .blk{break-inside:avoid;border:1px solid #d5dde8;border-radius:6px;padding:8px 10px;margin-bottom:8px;}
+  .hd{font-weight:600;font-size:10pt;margin-bottom:5px;color:#0a2342;}
+  /* Fixed columns so the ID and CGPA line up down the page, whatever the
+     length of the student name above them. */
+  table{width:100%;border-collapse:collapse;font-size:9pt;table-layout:fixed;}
+  col.c-name{width:auto;} col.c-id{width:26mm;} col.c-cgpa{width:18mm;}
+  th{text-align:left;color:#56677e;font-size:8pt;text-transform:uppercase;border-bottom:1px solid #d5dde8;padding:3px 4px;}
+  td{padding:3px 4px;border-bottom:1px solid #f5f8fc;overflow-wrap:anywhere;vertical-align:top;
+     font-variant-numeric:tabular-nums;}
+  td.n,th.n{text-align:center;}
+  .own,.idea{font-size:9pt;margin-top:5px;color:#3b4c63;}
+  .noprint{position:fixed;top:12px;right:12px;}
+  .noprint button{font-family:'Inter',sans-serif;font-size:13px;padding:9px 16px;border-radius:9px;
+    border:none;background:#1a56a8;color:#fff;cursor:pointer;}
+  @media print{ .noprint{display:none !important;} }
+</style></head><body>
+<div class="noprint" id="toolbar"><button onclick="this.parentElement.style.display='none';window.print();setTimeout(function(){document.getElementById('toolbar').style.display='block';},600)">Print / Save as PDF</button></div>
+<header><img src="https://usif-3jra.github.io/epme-study-plan/assets/logo_ECE.png" alt="" onerror="this.style.display='none'"/>
+<div><div class="uni">Beirut Arab University</div><div class="fac">Faculty of Engineering</div>
+<div class="dept">Electrical and Computer Engineering — FYP1 ${escHtml(r.semester)} ${escHtml(r.academicYear)}</div></div></header>
+${body}
+</body></html>`;
+    openPrintable(html, () => setAlert('dir-msg',
+      'Could not open the print view — allow pop-ups for this site and try again.', 'warn'));
+  },
+};
+
+// ══ Live refresh ══════════════════════════════════════════════════════════
+// The supervisor page keeps itself current after sign-in — colleague
+// submissions and student rankings appear without pressing anything.
+const Live = {
+  timer: null,
+  EVERY: 30000,
+
+  start() {
+    this.stop();
+    this.timer = setInterval(() => this.tick(), this.EVERY);
+    document.addEventListener('visibilitychange', this._vis = () => {
+      if (!document.hidden && Auth.token) this.tick();
+    });
+  },
+
+  stop() {
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    if (this._vis) { document.removeEventListener('visibilitychange', this._vis); this._vis = null; }
+  },
+
+  async tick() {
+    if (!Auth.token || document.hidden) return;
+    if (el('idea-modal').classList.contains('open')) return; // don't disturb an open form
+    try {
+      // The admin has none of the per-programme panels, only the directory
+      if (Auth.supervisor && Auth.supervisor.isAdmin) { await Directory.load(); return; }
+      await Board.load();
+      await Settings.load();
+      await StuGroups.load();
+    } catch { /* a failed refresh must not break the page */ }
+  },
+};
+
+// ══ Admin: deadline policy per programme ══════════════════════════════════
+const AdminPanel = {
+  data: null,
+
+  async load() {
+    const r = await api('orgAdminOverview', Auth.token);
+    if (sessionCheck(r)) return;
+    if (!r.success) { setAlert('admin-msg', r.message, 'warn'); return; }
+    this.data = r;
+    el('admin-list').innerHTML = (r.cycles || []).length ? r.cycles.map(c => {
+      const peers = r.supervisors.filter(s => s.program === c.program && s.campus === c.campus);
+      const opts = peers.map(s =>
+        `<option value="${escHtml(s.id)}"${c.deadlineDelegate === s.id ? ' selected' : ''}>${escHtml(s.name)}</option>`).join('');
+      return `
+        <div class="admin-cycle">
+          <div class="admin-cycle-head">
+            <span class="admin-cycle-name">${escHtml(c.program)} — ${escHtml(c.campus)}</span>
+            <span class="chip teal">${escHtml(c.phase.replace(/_/g, ' '))}</span>
+            <span class="chip">${c.ideaCount} idea(s)</span>
+            <span class="chip">${c.groupCount} group(s)</span>
+          </div>
+          <div class="set-grid">
+            <div class="field">
+              <label for="ad-i-${c.id}">Idea submission deadline</label>
+              <input type="datetime-local" id="ad-i-${c.id}" value="${toLocalInput(c.ideasDeadline)}"/>
+              <div class="hint">${c.ideasDeadline ? `Currently ${fmtDate(c.ideasDeadline)}` : 'Not set — the list will never open to students'}</div>
+            </div>
+            <div class="field">
+              <label for="ad-r-${c.id}">Student ranking deadline</label>
+              <input type="datetime-local" id="ad-r-${c.id}" value="${toLocalInput(c.rankingDeadline)}"/>
+              <div class="hint">${c.rankingDeadline ? `Currently ${fmtDate(c.rankingDeadline)}` : 'Not set'}</div>
+            </div>
+            <div class="field">
+              <label for="pol-${c.id}">Who may change them</label>
+              <select id="pol-${c.id}" onchange="AdminPanel.change(${c.id})">
+                <option value="open"${c.deadlinePolicy === 'open' ? ' selected' : ''}>Anyone in the programme</option>
+                <option value="locked"${c.deadlinePolicy === 'locked' ? ' selected' : ''}>Admin only</option>
+                <option value="delegate"${c.deadlinePolicy === 'delegate' ? ' selected' : ''}>One supervisor…</option>
+              </select>
+              <select id="del-${c.id}" onchange="AdminPanel.change(${c.id})" style="margin-top:6px;
+                      ${c.deadlinePolicy === 'delegate' ? '' : 'display:none;'}">${opts}</select>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:10px;padding-top:10px;">
+            <span class="mini-note">Times are in ${escHtml(localZoneName())}</span>
+            <div class="submit-spacer"></div>
+            <button class="btn-primary" onclick="AdminPanel.saveDeadlines(${c.id})">Save deadlines</button>
+          </div>
+        </div>`;
+    }).join('') : '<div class="empty-note">No programme cycles exist yet. They are created when a supervisor first opens this page.</div>';
+  },
+
+  // Sends both deadlines for one programme+campus as absolute instants
+  async saveDeadlines(cycleId) {
+    setAlert('admin-msg', '');
+    const a = await api('orgAdminSetDeadline', Auth.token, cycleId, 'ideas',
+      fromLocalInput(el('ad-i-' + cycleId).value));
+    if (sessionCheck(a)) return;
+    if (!a.success) { setAlert('admin-msg', a.message, 'err'); return; }
+    const b = await api('orgAdminSetDeadline', Auth.token, cycleId, 'ranking',
+      fromLocalInput(el('ad-r-' + cycleId).value));
+    if (!b.success) { setAlert('admin-msg', b.message, 'err'); return; }
+    setAlert('admin-msg', 'Deadlines saved.', 'ok');
+    await this.load();
+  },
+
+  async change(cycleId) {
+    const policy = el('pol-' + cycleId).value;
+    const delSel = el('del-' + cycleId);
+    delSel.style.display = policy === 'delegate' ? '' : 'none';
+    if (policy === 'delegate' && !delSel.value) {
+      setAlert('admin-msg', 'That programme and campus has no supervisors to delegate to.', 'warn');
+      return;
+    }
+    const r = await api('orgSetDeadlinePolicy', Auth.token, cycleId, policy, delSel.value);
+    if (sessionCheck(r)) return;
+    if (!r.success) { setAlert('admin-msg', r.message, 'err'); return; }
+    setAlert('admin-msg', 'Deadline control updated.', 'ok');
+  },
+};
+
+// ══ Student: group formation ══════════════════════════════════════════════
+const Group = {
+  data: null,
+  _rows: 0,
+
+  async load() {
+    const m = Student.me;
+    const r = await api('orgGetGroup', m.program, m.campus, m.id);
+    if (!r.success) { setAlert('stu-msg', r.message, 'err'); return; }
+    if (!r.hasGroup) {
+      el('panel-newgroup').style.display = 'block';
+      el('group-wrap').style.display = 'none';
+      el('ng-me-name').textContent = m.name;
+      el('ng-me-id').textContent   = m.id;
+      if (!this._rows) { this.addMemberRow(); }
+      el('newgroup-sub').textContent =
+        (function(){
+          const mn = (r.cycle && r.cycle.minGroupSize) || 1;
+          const mx = (r.cycle && r.cycle.maxGroupSize) || 5;
+          return mn <= 1
+            ? `You can work alone or add up to ${mx - 1} teammate${mx - 1 === 1 ? '' : 's'}.`
+            : `A group needs between ${mn} and ${mx} students, including you.`;
+        })();
+      return;
+    }
+    this.data = r;
+    el('panel-newgroup').style.display = 'none';
+    el('group-wrap').style.display = 'block';
+    el('grp-code').textContent = r.group.code;
+    const cg = r.members.map(x => x.cgpa).filter(v => v != null).map(Number);
+    const avg = cg.length ? (cg.reduce((a, b) => a + b, 0) / cg.length).toFixed(2) : null;
+    el('grp-sub').textContent =
+      `${r.members.length} member(s)`
+      + (avg ? ` · average CGPA ${avg}` : '')
+      + (r.group.rankedAt ? ` · last change by ${(r.members.find(x => x.id === r.group.rankedBy) || {}).name || 'a teammate'} on ${fmtDate(r.group.rankedAt)}` : ' · no choices saved yet');
+
+    const frozen  = r.cycle.rankingClosed;
+    const ownerId = r.group.createdBy;
+    const iAmOwner = ownerId === Student.me.id;
+    this.isOwner = iAmOwner;
+
+    // The group creator manages membership; teammates see it read-only and can
+    // still take part in the ranking.
+    el('grp-members').innerHTML = r.members.map(x => {
+      const owner = x.id === ownerId;
+      const canRemove = iAmOwner && !owner && !frozen;
+      return `
+      <div class="member-row">
+        <i class="fas ${owner ? 'fa-user-pen' : 'fa-user'}" style="color:${owner ? 'var(--icon)' : 'var(--slate-soft)'}"></i>
+        <span class="nm">${escHtml(x.name)}${x.id === Student.me.id ? ' <span class="owner-tag" style="background:var(--tint-2);color:var(--link-strong);">YOU</span>' : ''}${owner ? ' <span class="owner-tag">GROUP CREATOR</span>' : ''}</span>
+        <span class="sid">${escHtml(x.id)}</span>
+        ${x.cgpa == null
+          ? (iAmOwner && !frozen
+              ? `<button class="cgpa-chip missing" title="This CGPA is required"
+                    onclick="Group.openCgpa('${escHtml(x.id)}')">Add CGPA</button>`
+              : '<span class="cgpa-chip missing" title="This CGPA is still required">missing</span>')
+          : `<span class="cgpa-chip" title="CGPA out of 4.00">${Number(x.cgpa).toFixed(2)}</span>`}
+        ${canRemove ? `<button class="icon-btn danger" title="Remove ${escHtml(x.name)}"
+             onclick="Group.remove('${escHtml(x.id)}')"><i class="fas fa-xmark"></i></button>` : ''}
+      </div>`;
+    }).join('');
+
+    // CGPA is mandatory; anyone registered before it existed still needs one
+    const missing = r.members.filter(m => m.cgpa == null);
+    if (missing.length) {
+      setAlert('grp-msg',
+        `${missing.length} member(s) still need a CGPA: ${missing.map(m => m.name).join(', ')}. `
+        + (iAmOwner
+            ? 'Click "Add CGPA" beside each name to complete the group.'
+            : 'Ask the group creator to add it.'),
+        'warn');
+    } else {
+      setAlert('grp-msg', '');
+    }
+
+    const ownerName = (r.members.find(m => m.id === ownerId) || {}).name || 'the group creator';
+    el('grp-owner-actions').style.display = (iAmOwner && !frozen) ? 'flex' : 'none';
+    el('grp-readonly').style.display = (!iAmOwner && !frozen) ? 'flex' : 'none';
+    el('grp-readonly-text').innerHTML =
+      `This group was created by <strong>${escHtml(ownerName)}</strong>, who is the only one who can add or `
+      + 'remove members. You can still order the project choices with the rest of your group.';
+    el('btn-add-member').style.display = frozen ? 'none' : '';
+
+    OurIdea.render(r);
+
+    // Allocation result, once the department has published
+    if (r.allocation) {
+      el('panel-alloc').style.display = 'block';
+      el('alloc-title').textContent = r.allocation.title;
+      el('alloc-sup').textContent   = 'Supervisor: ' + (r.allocation.supervisor || '—');
+      el('alloc-desc').textContent  = r.allocation.description || '';
+      el('panel-rank').style.display = 'none';
+      el('panel-ouridea').style.display = 'none';
+    } else {
+      el('panel-alloc').style.display = 'none';
+      el('panel-rank').style.display = 'block';
+      el('panel-ouridea').style.display = 'block';
+      await Rank.load(r);
+    }
+
+    el('grp-history').innerHTML = (r.audit || []).length ? r.audit.map(a => `
+      <div class="hist-item">
+        <div class="hist-who">${escHtml(a.actor)} <span class="hist-when">· ${fmtDate(a.at)}</span></div>
+        <div class="hist-what">${escHtml(describeAudit(a))}</div>
+      </div>`).join('') : '<div class="mini-note">No changes recorded yet.</div>';
+  },
+
+  addMemberRow() {
+    this._rows++;
+    const i = this._rows;
+    const div = document.createElement('div');
+    div.className = 'member-row';
+    div.id = 'ngrow-' + i;
+    div.innerHTML = `
+      <input type="text" id="ngn-${i}" placeholder="Full name" style="flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;"/>
+      <input type="text" id="ngi-${i}" placeholder="20xxxxxxx" maxlength="9" class="mono" style="width:104px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;"/>
+      <input type="text" id="ngc-${i}" placeholder="CGPA" maxlength="4" inputmode="decimal" class="mono" title="CGPA out of 4.00" style="width:66px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;"/>
+      <button class="icon-btn danger" onclick="Group.removeRow(${i})"><i class="fas fa-xmark"></i></button>`;
+    el('ng-members').appendChild(div);
+  },
+
+  removeRow(i) {
+    const row = el('ngrow-' + i);
+    if (row) row.remove();
+  },
+
+  async create() {
+    setAlert('newgroup-err', '');
+    const others = [];
+    document.querySelectorAll('#ng-members .member-row').forEach(row => {
+      const n = row.querySelector('input[id^="ngn-"]');
+      const d = row.querySelector('input[id^="ngi-"]');
+      const c = row.querySelector('input[id^="ngc-"]');
+      if (!n || !d) return;
+      // a wholly blank row is simply ignored
+      if (!n.value.trim() && !d.value.trim() && !(c && c.value.trim())) return;
+      others.push({ name: n.value, id: d.value, cgpa: c ? c.value : '', _cgpaEl: c, _nameEl: n });
+    });
+
+    // Catch a missing CGPA here rather than after a round trip
+    if (!validCgpa(el('ng-me-cgpa').value)) {
+      setAlert('newgroup-err', 'Please enter your CGPA — a number between 0.00 and 4.00.');
+      el('ng-me-cgpa').focus();
+      return;
+    }
+    for (const o of others) {
+      if (!validCgpa(o.cgpa)) {
+        setAlert('newgroup-err',
+          `Please enter a CGPA for ${o.name.trim() || 'every teammate'} — a number between 0.00 and 4.00.`);
+        if (o._cgpaEl) o._cgpaEl.focus();
+        return;
+      }
+    }
+    others.forEach(o => { delete o._cgpaEl; delete o._nameEl; });
+    const btn = el('btn-create-group');
+    btn.disabled = true;
+    try {
+      const m = Student.me;
+      const r = await api('orgCreateGroup', m.program, m.campus,
+        { id: m.id, name: m.name, email: el('ng-email').value.trim(), cgpa: el('ng-me-cgpa').value },
+        others);
+      if (!r.success) { setAlert('newgroup-err', r.message); return; }
+      await this.load();
+    } finally { btn.disabled = false; }
+  },
+
+  // A dialog rather than a chain of prompt() boxes — there are three fields now
+  promptAdd() {
+    el('am-name').value = '';
+    el('am-id').value   = '';
+    el('am-cgpa').value = '';
+    setAlert('am-err', '');
+    el('member-modal').classList.add('open');
+    el('am-name').focus();
+  },
+
+  closeAdd() { el('member-modal').classList.remove('open'); },
+
+  async confirmAdd() {
+    const btn = el('btn-am-save');
+    btn.disabled = true;
+    try {
+      if (!validCgpa(el('am-cgpa').value)) {
+        setAlert('am-err', 'Please enter a CGPA between 0.00 and 4.00.');
+        el('am-cgpa').focus();
+        return;
+      }
+      const m = Student.me;
+      const r = await api('orgAddMember', m.program, m.campus, m.id, {
+        name: el('am-name').value, id: el('am-id').value, cgpa: el('am-cgpa').value,
+      });
+      if (!r.success) { setAlert('am-err', r.message); return; }
+      this.closeAdd();
+      setAlert('grp-msg', '');
+      await this.load();
+    } finally { btn.disabled = false; }
+  },
+
+  openCgpa(targetId) {
+    const who = ((this.data.members || []).find(x => x.id === targetId) || {});
+    this._cgpaTarget = targetId;
+    el('cg-who').textContent = `For ${who.name || targetId}`;
+    el('cg-value').value = '';
+    setAlert('cg-err', '');
+    el('cgpa-modal').classList.add('open');
+    el('cg-value').focus();
+  },
+
+  closeCgpa() { el('cgpa-modal').classList.remove('open'); },
+
+  async saveCgpa() {
+    if (!validCgpa(el('cg-value').value)) {
+      setAlert('cg-err', 'Please enter a CGPA between 0.00 and 4.00.');
+      return;
+    }
+    const btn = el('btn-cg-save');
+    btn.disabled = true;
+    try {
+      const m = Student.me;
+      const r = await api('orgSetMemberCgpa', m.program, m.campus, m.id,
+        this._cgpaTarget, el('cg-value').value);
+      if (!r.success) { setAlert('cg-err', r.message); return; }
+      this.closeCgpa();
+      await this.load();
+    } finally { btn.disabled = false; }
+  },
+
+  async remove(targetId) {
+    const who = ((this.data.members || []).find(x => x.id === targetId) || {}).name || targetId;
+    if (!confirm(`Remove ${who} from your group?`)) return;
+    const m = Student.me;
+    const r = await api('orgRemoveMember', m.program, m.campus, m.id, targetId);
+    if (!r.success) { setAlert('grp-msg', r.message, 'err'); return; }
+    setAlert('grp-msg', '');
+    await this.load();
+  },
+
+  async deleteGroup() {
+    if (!confirm('Delete this group?\n\nAll members will be released and your saved project choices will be lost. This cannot be undone.')) return;
+    const m = Student.me;
+    const r = await api('orgLeaveGroup', m.program, m.campus, m.id);
+    if (!r.success) { setAlert('grp-msg', r.message, 'err'); return; }
+    this._rows = 0;
+    el('ng-members').innerHTML = '';
+    await this.load();
+  },
+};
+
+function describeAudit(a) {
+  const d = a.details || {};
+  switch (a.action) {
+    case 'group_created':  return `Created the group with ${(d.members || []).join(', ')}.`;
+    case 'member_added':   return `Added ${d.added}.`;
+    case 'member_left':    return `Left the group (${d.remaining} member(s) remaining).`;
+    case 'ranking_saved': {
+      const before = d.before || [], after = d.after || [];
+      if (!before.length) return `Saved the first list of ${after.length} choice(s): ${after.slice(0, 3).join(', ')}${after.length > 3 ? '…' : ''}.`;
+      const moves = [];
+      after.forEach((t, i) => {
+        const was = before.indexOf(t);
+        if (was === -1) moves.push(`added "${t}" at #${i + 1}`);
+        else if (was !== i) moves.push(`moved "${t}" from #${was + 1} to #${i + 1}`);
+      });
+      before.forEach(t => { if (!after.includes(t)) moves.push(`removed "${t}"`); });
+      return moves.length ? moves.join('; ') + '.' : 'Saved the list with no changes.';
+    }
+    default: return a.action.replace(/_/g, ' ');
+  }
+}
+
+// ══ Student: the group's own project idea (optional) ══════════════════════
+const OurIdea = {
+  render(groupData) {
+    const g = groupData.group;
+    const isOwner = g.createdBy === Student.me.id;
+    const frozen  = groupData.cycle.rankingClosed;
+    const has = !!g.proposedTitle;
+
+    el('our-idea-btn-label').textContent = has ? 'Edit our idea' : 'Add our project idea';
+    el('btn-our-idea').style.display = (isOwner && !frozen) ? '' : 'none';
+
+    el('our-idea-body').innerHTML = has ? `
+      <div class="idea-card open" style="margin-bottom:0;">
+        <div class="idea-title">${escHtml(g.proposedTitle)}</div>
+        <div class="idea-desc">${escHtml(g.proposedDesc)}</div>
+        <div class="idea-meta"><span class="chip">Proposed ${fmtDate(g.proposedAt)}</span></div>
+      </div>`
+      : `<div class="empty-note">
+           No idea entered — that is perfectly fine. Your group will simply rank the supervisors' projects.
+         </div>`;
+
+    if (!isOwner && !frozen) {
+      setAlert('our-idea-msg',
+        'Only the student who created the group can enter or change the group idea.', 'info');
+    } else {
+      setAlert('our-idea-msg', '');
+    }
+  },
+
+  openForm() {
+    const g = (Group.data && Group.data.group) || {};
+    el('oi-title').value = g.proposedTitle || '';
+    el('oi-desc').value  = g.proposedDesc || '';
+    el('btn-oi-remove').style.display = g.proposedTitle ? '' : 'none';
+    setAlert('oi-err', '');
+    el('ouridea-modal').classList.add('open');
+    el('oi-title').focus();
+  },
+
+  closeForm() { el('ouridea-modal').classList.remove('open'); },
+
+  async save() {
+    const m = Student.me;
+    const btn = el('btn-oi-save');
+    btn.disabled = true;
+    try {
+      const r = await api('orgSaveGroupIdea', m.program, m.campus, m.id,
+        el('oi-title').value, el('oi-desc').value);
+      if (!r.success) { setAlert('oi-err', r.message); return; }
+      this.closeForm();
+      await Group.load();
+    } finally { btn.disabled = false; }
+  },
+
+  async remove() {
+    if (!confirm('Remove your group’s project idea?')) return;
+    const m = Student.me;
+    const r = await api('orgSaveGroupIdea', m.program, m.campus, m.id, '', '');
+    if (!r.success) { setAlert('oi-err', r.message); return; }
+    this.closeForm();
+    await Group.load();
+  },
+};
+
+// ══ Student: ranking ══════════════════════════════════════════════════════
+const Rank = {
+  all: [],       // every published idea
+  chosen: [],    // ordered idea ids
+  version: 0,
+  frozen: false,
+
+  async load(groupData) {
+    const m = Student.me;
+    const r = await api('orgGetPublishedIdeas', m.program, m.campus);
+    if (!r.success) { setAlert('rank-msg', r.message, 'err'); return; }
+
+    this.version = groupData.group.rankVersion;
+    this.frozen  = groupData.cycle.rankingClosed;
+
+    if (!r.published) {
+      el('rank-sub').textContent = 'Waiting for the supervisors to publish their project ideas.';
+      el('rank-chosen').innerHTML = '';
+      el('rank-available').innerHTML =
+        '<div class="empty-note">The project list is not open yet. Come back once your supervisors have submitted their ideas.</div>';
+      el('btn-save-rank').style.display = 'none';
+      return;
+    }
+
+    this.all    = r.ideas || [];
+    this.chosen = (groupData.ranking || []).map(x => x.ideaId);
+    this.size   = (groupData.members || []).length;
+
+    // A supervisor who offers 3 projects but can only take 2 groups may be
+    // chosen at most twice, so the target is the sum of those limits rather
+    // than the raw number of projects.
+    this.limits = new Map();
+    const counts = new Map();
+    this.all.forEach(i => counts.set(i.supervisorId, (counts.get(i.supervisorId) || 0) + 1));
+    this.all.forEach(i => this.limits.set(i.supervisorId,
+      Math.min(counts.get(i.supervisorId), i.supervisorCapacity)));
+    this.quota = [...this.limits.values()].reduce((a, b) => a + b, 0);
+
+    el('rank-sub').innerHTML = this.frozen
+      ? 'Ranking is closed — your choices are final.'
+      : `Order the projects you want, best first. You need <strong>${this.quota}</strong> in your list to save. `
+        + `Deadline: <strong>${fmtDate(groupData.cycle.rankingDeadline)}</strong>`;
+    el('btn-save-rank').style.display = this.frozen ? 'none' : '';
+    this.render();
+  },
+
+  render() {
+    const byId = new Map(this.all.map(i => [i.id, i]));
+
+    el('rank-chosen').innerHTML = this.chosen.length ? this.chosen.map((id, idx) => {
+      const i = byId.get(id);
+      if (!i) return '';
+      const bad = this.size < i.minStudents || this.size > i.maxStudents;
+      return `
+        <div class="pick">
+          <span class="num">${idx + 1}</span>
+          <div class="body">
+            <div class="t">${escHtml(i.title)}</div>
+            <div class="s">${escHtml(i.supervisor)}${i.field ? ' · ' + escHtml(i.field) : ''} · ${i.minStudents}–${i.maxStudents} students</div>
+            ${bad ? `<div class="size-warn"><i class="fas fa-triangle-exclamation"></i> Your group has ${this.size} student(s); this project expects ${i.minStudents}–${i.maxStudents}.</div>` : ''}
+          </div>
+          ${this.frozen ? '' : `<div class="mv">
+            <button onclick="Rank.move(${idx},-1)" title="Move up"><i class="fas fa-chevron-up"></i></button>
+            <button onclick="Rank.move(${idx},1)" title="Move down"><i class="fas fa-chevron-down"></i></button>
+          </div>
+          <button class="icon-btn danger" onclick="Rank.remove(${idx})" title="Remove"><i class="fas fa-xmark"></i></button>`}
+        </div>`;
+    }).join('') : '<div class="empty-note">No choices yet — pick projects from the right.</div>';
+
+    // How many of each supervisor's projects are already chosen
+    const used = new Map();
+    this.chosen.forEach(id => {
+      const i = byId.get(id);
+      if (i) used.set(i.supervisorId, (used.get(i.supervisorId) || 0) + 1);
+    });
+
+    const avail = this.all.filter(i => !this.chosen.includes(i.id));
+    el('rank-available').innerHTML = avail.length ? avail.map(i => {
+      const limit = this.limits.get(i.supervisorId);
+      const atLimit = (used.get(i.supervisorId) || 0) >= limit;
+      const clickable = !this.frozen && !atLimit;
+      return `
+      <div class="pick ${atLimit ? 'blocked' : (this.frozen ? '' : 'avail')}"
+           ${clickable ? `onclick="Rank.add(${i.id})"` : ''}>
+        <div class="body">
+          <div class="t">${escHtml(i.title)}</div>
+          <div class="s">${escHtml(i.supervisor)}${i.field ? ' · ' + escHtml(i.field) : ''} · ${i.minStudents}–${i.maxStudents} students
+            <span class="cap-chip" title="Groups this supervisor can take">max ${limit}</span></div>
+          <div class="idea-desc" style="margin-top:6px;">${escHtml(i.description)}</div>
+          ${i.description.length > 120 ? `<span class="more-link" onclick="toggleDesc(this, event)">Show more / less</span>` : ''}
+          ${i.prerequisites ? `<div class="s" style="margin-top:5px;"><strong>Needs:</strong> ${escHtml(i.prerequisites)}</div>` : ''}
+          ${atLimit ? `<div class="cap-note"><i class="fas fa-lock"></i>
+            ${escHtml(i.supervisor)} can supervise only ${limit} group${limit === 1 ? '' : 's'},
+            and you have already chosen ${limit} of their projects.</div>` : ''}
+        </div>
+        ${clickable ? '<i class="fas fa-plus" style="color:var(--icon);"></i>' : ''}
+      </div>`;
+    }).join('')
+      : '<div class="empty-note">You have ranked every available project.</div>';
+
+    // Saving is blocked until the list reaches the quota — every project that
+    // is still selectable must be in it.
+    const btn = el('btn-save-rank');
+    if (!this.frozen) {
+      const left = this.quota - this.chosen.length;
+      btn.disabled = left !== 0;
+      btn.textContent = left > 0
+        ? `Add ${left} more project${left === 1 ? '' : 's'} to save`
+        : (left < 0 ? 'Too many selected' : 'Save our choices');
+      if (left > 0 && this.chosen.length) {
+        setAlert('rank-msg',
+          `Your list needs ${this.quota} projects — ${left} still to add. Projects marked with a lock are `
+          + 'unavailable because that supervisor has reached the number of groups they can take.', 'warn');
+      } else if (left === 0) {
+        setAlert('rank-msg', '');
+      }
+    }
+  },
+
+  add(id) {
+    const i = this.all.find(x => x.id === id);
+    if (i) {
+      const limit = this.limits.get(i.supervisorId);
+      const used = this.chosen.filter(c => {
+        const o = this.all.find(x => x.id === c);
+        return o && o.supervisorId === i.supervisorId;
+      }).length;
+      if (used >= limit) {
+        setAlert('rank-msg',
+          `${i.supervisor} can supervise only ${limit} group${limit === 1 ? '' : 's'}, so you cannot choose more of their projects.`,
+          'warn');
+        return;
+      }
+    }
+    this.chosen.push(id);
+    this.render();
+  },
+  remove(idx)  { this.chosen.splice(idx, 1); this.render(); },
+  move(idx, d) {
+    const j = idx + d;
+    if (j < 0 || j >= this.chosen.length) return;
+    const t = this.chosen[idx];
+    this.chosen[idx] = this.chosen[j];
+    this.chosen[j] = t;
+    this.render();
+  },
+
+  async save() {
+    const m = Student.me;
+    const btn = el('btn-save-rank');
+    btn.disabled = true;
+    try {
+      const r = await api('orgSaveRanking', m.program, m.campus, m.id, this.chosen, this.version);
+      if (!r.success) {
+        setAlert('rank-msg', r.message, r.stale ? 'warn' : 'err');
+        if (r.stale) await Group.load();
+        return;
+      }
+      setAlert('rank-msg', 'Your group’s choices have been saved.', 'info');
+      await Group.load();
+    } finally {
+      // Only re-enable if the list is still complete — render() owns this state
+      btn.disabled = !(this.quota && this.chosen.length === this.quota);
+    }
+  },
+};
+
+// ══ Share: QR code and link ═══════════════════════════════════════════════
+const Share = {
+  _built: false,
+
+  url() { return location.origin + '/organizer'; },
+
+  open() {
+    el('share-url').value = this.url();
+    el('share-modal').classList.add('open');
+    if (!this._built && window.QRCode) {
+      new QRCode(el('qrcode'), {
+        text: this.url(), width: 220, height: 220,
+        colorDark: '#0a2342', colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H,
+      });
+      this._built = true;
+    }
+  },
+
+  close() { el('share-modal').classList.remove('open'); },
+
+  async copy() {
+    const btn = el('btn-copy');
+    try {
+      await navigator.clipboard.writeText(this.url());
+    } catch {
+      // Clipboard API needs a secure context; fall back to selecting the text
+      el('share-url').select();
+      document.execCommand('copy');
+    }
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+  },
+
+  download() {
+    const src = el('qrcode').querySelector('canvas') || el('qrcode').querySelector('img');
+    if (!src) return;
+    const data = src.tagName === 'CANVAS' ? src.toDataURL('image/png') : src.src;
+    const a = document.createElement('a');
+    a.href = data;
+    a.download = 'FYP-Projects-Organizer-QR.png';
+    document.body.appendChild(a); a.click(); a.remove();
+  },
+};
+
+// ══ Printable project list ════════════════════════════════════════════════
+// Opens a clean, print-ready document (Ctrl+P → Save as PDF) listing every
+// published project for one programme and campus, grouped by supervisor and
+// showing how many groups each can take.
+const PrintList = {
+  async open() {
+    const r = await api('orgGetPrintList', Auth.token);
+    if (sessionCheck(r)) return;
+    if (!r.success) {
+      setAlert('manage-msg', r.notReady
+        ? `${r.message} Still waiting on: ${(r.pending || []).join(', ')}.`
+        : r.message, 'warn');
+      return;
+    }
+    const bySup = new Map();
+    r.ideas.forEach(i => {
+      if (!bySup.has(i.supervisorId)) bySup.set(i.supervisorId, { name: i.supervisor, cap: i.supervisorCapacity, items: [] });
+      bySup.get(i.supervisorId).items.push(i);
+    });
+    const sups = [...bySup.values()].sort((a, b) => a.name.localeCompare(b.name));
+
+    const rows = sups.map(s => `
+      <section class="sup">
+        <div class="sup-head">
+          <h2>${escHtml(s.name)}</h2>
+          <span class="cap">Can supervise ${s.cap} group${s.cap === 1 ? '' : 's'}</span>
+        </div>
+        ${s.items.map((i, n) => `
+          <article class="proj">
+            <div class="pt"><span class="pn">${n + 1}</span>${escHtml(i.title)}</div>
+            <div class="pm">
+              ${i.field ? `<span>${escHtml(i.field)}</span>` : ''}
+              <span>${i.minStudents}–${i.maxStudents} students</span>
+              ${i.coSupervisor ? `<span>with ${escHtml(i.coSupervisor)}</span>` : ''}
+            </div>
+            <p class="pd">${escHtml(i.description)}</p>
+            ${i.prerequisites ? `<p class="pr"><strong>Required background:</strong> ${escHtml(i.prerequisites)}</p>` : ''}
+          </article>`).join('')}
+      </section>`).join('');
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/>
+<title>FYP1 Projects — ${escHtml(r.program)} — ${escHtml(r.campus)}</title>
+<link rel="stylesheet" href="/fonts/fonts.css"/>
+<style>
+  @page{margin:16mm 14mm;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',sans-serif;color:#13233a;font-size:11pt;line-height:1.5;}
+  header{display:flex;align-items:center;gap:16px;border-bottom:3px solid #0a2342;padding-bottom:14px;margin-bottom:6px;}
+  header img{height:64px;}
+  .uni{font-size:9pt;letter-spacing:.14em;text-transform:uppercase;color:#56677e;}
+  .fac{font-size:15pt;font-weight:700;color:#0a2342;letter-spacing:-.02em;}
+  .dept{font-size:10.5pt;color:#3b4c63;}
+  .banner{display:flex;justify-content:space-between;align-items:baseline;
+    background:#f5f8fc;border-radius:8px;padding:10px 14px;margin:14px 0 6px;}
+  .banner h1{font-size:13pt;color:#0a2342;}
+  .banner span{font-size:10pt;color:#3b4c63;}
+  .note{font-size:9.5pt;color:#3b4c63;background:#fffbeb;border:1px solid #e9cd86;
+    border-radius:8px;padding:9px 12px;margin-bottom:16px;}
+  .sup{break-inside:avoid;margin-bottom:16px;}
+  .sup-head{display:flex;justify-content:space-between;align-items:baseline;
+    border-bottom:1px solid #b7c3d3;padding-bottom:5px;margin-bottom:9px;}
+  .sup-head h2{font-size:11.5pt;color:#0a2342;}
+  .cap{font-size:9pt;font-weight:600;color:#1a56a8;background:#dbe7f6;border-radius:20px;padding:2px 10px;}
+  .proj{break-inside:avoid;padding:7px 0 9px 0;border-bottom:1px dotted #d5dde8;}
+  .proj:last-child{border-bottom:none;}
+  .pt{font-weight:600;font-size:11pt;display:flex;gap:8px;}
+  .pn{display:inline-grid;place-items:center;min-width:19px;height:19px;border-radius:5px;
+    background:#0a2342;color:#fff;font-size:8.5pt;flex-shrink:0;margin-top:1px;}
+  .pm{display:flex;gap:14px;font-size:9pt;color:#56677e;margin:3px 0 4px 27px;}
+  .pd{font-size:10pt;color:#3b4c63;margin-left:27px;}
+  .pr{font-size:9pt;color:#3b4c63;margin-left:27px;margin-top:3px;}
+  footer{margin-top:20px;padding-top:9px;border-top:1px solid #b7c3d3;
+    font-size:8.5pt;color:#56677e;display:flex;justify-content:space-between;}
+  .noprint{position:fixed;top:12px;right:12px;display:flex;gap:8px;}
+  .noprint button{font-family:'Inter',sans-serif;font-size:13px;padding:9px 16px;border-radius:9px;
+    border:none;background:#1a56a8;color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,.4);}
+  /* Declared last and forced, so the toolbar can never reach the paper */
+  @media print{ .noprint{display:none !important;} }
+</style></head><body>
+<div class="noprint" id="toolbar"><button onclick="this.parentElement.style.display='none';window.print();setTimeout(function(){document.getElementById('toolbar').style.display='flex';},600)">Print / Save as PDF</button></div>
+<header>
+  <img src="https://usif-3jra.github.io/epme-study-plan/assets/logo_ECE.png" alt=""
+       onerror="this.style.display='none'"/>
+  <div>
+    <div class="uni">Beirut Arab University</div>
+    <div class="fac">Faculty of Engineering</div>
+    <div class="dept">Department of Electrical and Computer Engineering</div>
+  </div>
+</header>
+<div class="banner">
+  <h1>FYP1 Project Offerings — ${escHtml(r.program)}</h1>
+  <span>${escHtml(r.campus)} Campus &nbsp;·&nbsp; ${escHtml(r.semester)} ${escHtml(r.academicYear)}</span>
+</div>
+<p class="note"><strong>Before you choose:</strong> each supervisor can take only a limited number of
+groups, shown next to their name. Your group may select at most that many projects from any one
+supervisor, so spread your choices across several supervisors.</p>
+${rows}
+<footer><span>${r.ideas.length} project(s) from ${sups.length} supervisor(s)</span>
+<span>Generated ${new Date().toLocaleDateString(undefined,{day:'2-digit',month:'long',year:'numeric'})}</span></footer>
+</body></html>`;
+
+    openPrintable(html, () => setAlert('manage-msg',
+      'Could not open the print view — allow pop-ups for this site and try again.', 'warn'));
+  },
+};
+
+// Close the idea form on backdrop click or Escape
+el('idea-modal').addEventListener('click', e => {
+  if (e.target === el('idea-modal')) Ideas.closeForm();
+});
+el('share-modal').addEventListener('click', e => {
+  if (e.target === el('share-modal')) Share.close();
+});
+el('ouridea-modal').addEventListener('click', e => {
+  if (e.target === el('ouridea-modal')) OurIdea.closeForm();
+});
+el('member-modal').addEventListener('click', e => {
+  if (e.target === el('member-modal')) Group.closeAdd();
+});
+el('cgpa-modal').addEventListener('click', e => {
+  if (e.target === el('cgpa-modal')) Group.closeCgpa();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (el('idea-modal').classList.contains('open'))    Ideas.closeForm();
+  if (el('share-modal').classList.contains('open'))   Share.close();
+  if (el('ouridea-modal').classList.contains('open')) OurIdea.closeForm();
+  if (el('member-modal').classList.contains('open'))  Group.closeAdd();
+  if (el('cgpa-modal').classList.contains('open'))    Group.closeCgpa();
+});
+
+(async function boot(){
+  if (await Auth.restore()) return;
+  if (Student.me) { Student.enterHome(); return; }
+  showScreen('gate');
+})();
+</script>
+</body>
+</html>
